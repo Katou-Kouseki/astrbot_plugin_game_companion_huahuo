@@ -2621,3 +2621,17 @@ def test_turn_panel_does_not_squeeze_think_time() -> None:
     assert red_rule > green_rule
     assert "background: #b43e35;" in css
     assert "body.dark .difficulty-picker button[data-difficulty=\"nightmare\"].is-active" in css
+
+
+def test_optional_starlight_skin_toggle() -> None:
+    """观星台皮肤是可选外观，默认仍保留花火现有样式。"""
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+
+    assert 'id="starlightSkin"' in html
+    assert "观星台皮肤（可选）" in html
+    assert 'const SKIN_KEY = "game-companion:skin";' in js
+    assert 'applySkin(readPreference(SKIN_KEY) === "1")' in js
+    assert 'document.body.classList.toggle("skin-starlight", !!enabled)' in js
+    assert 'css.href = "../../assets/starlight.css";' in js
+    assert 'script.src = "../../assets/starlight_sky.js";' in js

@@ -389,6 +389,9 @@
      ============================================================ */
   const THEME_KEY = "game-companion:theme";
   const APPEARANCE_KEY = "game-companion:appearance";
+  // 可选观星台皮肤：默认关闭，保留花火现有外观；开启后按需加载上游星空样式与动画。
+  const SKIN_KEY = "game-companion:skin";
+  let starlightAssetsLoaded = false;
   // 棋盘背景：只换棋盘底色（图片垫在网格线下面），棋子和线照旧。
   const BOARD_BG_KEY = "game-companion:board-bg";
   const DEFAULT_BG_URL = new URL("../../assets/background.webp", window.location.href).href;
@@ -567,6 +570,26 @@
     writePreference(THEME_KEY, theme);
   }
 
+  function loadStarlightAssets() {
+    if (starlightAssetsLoaded) return;
+    starlightAssetsLoaded = true;
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "../../assets/starlight.css";
+    document.head.appendChild(css);
+    const script = document.createElement("script");
+    script.src = "../../assets/starlight_sky.js";
+    script.defer = true;
+    document.head.appendChild(script);
+  }
+
+  function applySkin(enabled) {
+    document.body.classList.toggle("skin-starlight", !!enabled);
+    const input = document.getElementById("starlightSkin");
+    if (input) input.checked = !!enabled;
+    if (enabled) loadStarlightAssets();
+  }
+
   function loadAppearance() {
     try {
       const raw = readPreference(APPEARANCE_KEY);
@@ -666,6 +689,7 @@
     // 先应用主题，再应用背景（背景需要知道暗色/亮色）
     applyTheme(theme);
     applyAppearance();
+    applySkin(readPreference(SKIN_KEY) === "1");
     // 棋盘背景与主题无关，但要在首次绘制前准备好图片
     applyBoardBackdrop();
   }
@@ -695,6 +719,15 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && panel && !panel.hidden) closePanel();
     });
+
+    const starlightSkin = document.getElementById("starlightSkin");
+    if (starlightSkin) {
+      starlightSkin.addEventListener("change", (event) => {
+        const enabled = !!event.target.checked;
+        writePreference(SKIN_KEY, enabled ? "1" : "0");
+        applySkin(enabled);
+      });
+    }
 
     const bgEnabled = document.getElementById("bgEnabled");
     if (bgEnabled) {
