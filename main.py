@@ -4130,16 +4130,25 @@ class GameCompanionPlugin(Star):
         if room.source != "private" or not room.creator_qq:
             return ""
         if room.multiplayer.enabled:
-            if len(room.multiplayer.seats) > 1:
+            human_seats = [
+                seat
+                for seat in room.multiplayer.seats
+                if not (
+                    (v := room.visitors.get(seat.visitor_token)) is not None
+                    and v.is_bot_guest
+                )
+            ]
+            if len(human_seats) > 1:
                 return ""
-            if room.multiplayer.seats:
-                seat = room.multiplayer.seats[0]
+            if human_seats:
+                seat = human_seats[0]
                 if not seat.identity_confirmed or seat.qq != room.creator_qq:
                     return ""
-        elif room.player_token and (
-            not room.player_identity_confirmed or room.player_qq != room.creator_qq
-        ):
-            return ""
+        elif room.player_token:
+            pv = room.visitors.get(room.player_token)
+            if pv is None or not pv.is_bot_guest:
+                if not room.player_identity_confirmed or room.player_qq != room.creator_qq:
+                    return ""
         return room.creator_qq
 
     @classmethod
@@ -6205,6 +6214,12 @@ class GameCompanionPlugin(Star):
                 label = f"{sender}（{number}号）" if number else sender
             elif role == "bot":
                 label = "Bot"
+            elif role == "guest_bot":
+                gname = str(
+                    message.get("speaker_name") or message.get("sender_name") or "客座火花"
+                )
+                gkind = "外部火花" if message.get("bot_kind") == "external" else "同机火花"
+                label = f"{gname}({gkind})"
             else:
                 label = "系统"
             recent_lines.append(f"{label}：{str(message.get('content') or '')[:500]}")
@@ -6239,11 +6254,13 @@ class GameCompanionPlugin(Star):
     async def _memory_context_for_visitor(
         self, room: GameRoom, visitor: Visitor, query: str
     ) -> str:
+        human_count = sum(1 for item in room.visitors.values() if not item.is_bot_guest)
         if (
-            not visitor.identity_confirmed
+            visitor.is_bot_guest
+            or not visitor.identity_confirmed
             or not visitor.qq
             or room.source != "private"
-            or len(room.visitors) != 1
+            or human_count != 1
         ):
             return ""
         bridge = self._memory_bridge()
