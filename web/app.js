@@ -7167,6 +7167,9 @@
   }
 
   function drawBoard() {
+    // 新玩法有专属 DOM 舞台时花火通用棋盘会被隐藏；此时 room.game.board
+    // 可能是对象数组（如迷你星际大富翁的格子表），不能按棋子棋盘再画一遍。
+    if (!boardStage || boardStage.hidden) return;
     if (["turtle_soup", "pig_dice", "draw_guess", "blackjack", "undercover"].includes(room?.game_type)) return;
     if (room?.game_type === "weiqi") drawWeiqi();
     else if (room?.game_type === "xiangqi") drawXiangqi();
@@ -7349,10 +7352,14 @@
       context.arc(margin + column * gap, margin + row * gap, 4, 0, Math.PI * 2);
       context.fill();
     });
-    const cells = room?.game?.board || [];
-    cells.forEach((row, rowIndex) => row.forEach((color, columnIndex) => {
-      if (color) drawGomokuStone(rowIndex, columnIndex, color, margin, gap);
-    }));
+    const rawCells = room?.game?.board;
+    const cells = Array.isArray(rawCells) ? rawCells : [];
+    cells.forEach((row, rowIndex) => {
+      if (!Array.isArray(row)) return;
+      row.forEach((color, columnIndex) => {
+        if (color) drawGomokuStone(rowIndex, columnIndex, color, margin, gap);
+      });
+    });
     if (pendingMove?.kind === "gomoku" && !room?.game?.board?.[pendingMove.row]?.[pendingMove.column]) {
       drawGomokuStone(pendingMove.row, pendingMove.column, pendingMove.color, margin, gap);
     }
