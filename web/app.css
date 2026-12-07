@@ -83,6 +83,12 @@
   --gc-font-serif: "Noto Serif SC", "Songti SC", serif;
 }
 
+/* 观星台根节点默认隐藏。CSP 的 style-src 'self' 禁止内联 style 属性，
+   因此统一用 hidden 属性控制，避免房间页面被观星台节点遮挡成白屏。 */
+#starlightLayerRoot[hidden] {
+  display: none !important;
+}
+
 /* ========= 深色（夜间模式）覆盖 ========= */
 body.dark {
   color-scheme: dark;

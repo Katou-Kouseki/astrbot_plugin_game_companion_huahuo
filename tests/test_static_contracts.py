@@ -88,7 +88,7 @@ def test_metadata_registers_default_management_page() -> None:
         "https://github.com/Katou-Kouseki/astrbot_plugin_game_companion_huahuo"
     )
     assert metadata["pages"] == [{"name": "游戏管理台", "title": "游戏管理台"}]
-    assert metadata["version"] == "0.7.5"
+    assert metadata["version"] == "0.7.6"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -121,6 +121,19 @@ def test_frontends_do_not_use_external_cdn_or_inline_scripts() -> None:
         content = page.read_text(encoding="utf-8")
         assert "https://" not in content
         assert "<script>" not in content
+
+
+def test_room_page_keeps_starlight_root_hidden_without_inline_style() -> None:
+    """房间页面不能出现内联 style：CSP style-src 'self' 会拦截并让观星台节点遮挡页面。"""
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+
+    assert re.search(r"\sstyle\s*=", page) is None
+    assert 'id="starlightLayerRoot" hidden' in page
+    assert "root.hidden = false" in script
+    assert "root.hidden = true" in script
+    assert "#starlightLayerRoot[hidden]" in css
 
 
 def test_mobile_room_can_resume_its_prebound_player_identity() -> None:

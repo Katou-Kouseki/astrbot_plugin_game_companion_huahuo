@@ -620,7 +620,7 @@
 
   function loadStarlightAssets() {
     const root = document.getElementById("starlightLayerRoot");
-    if (root) root.style.display = "";
+    if (root) root.hidden = false;
     const constellation = document.getElementById("slHeaderConstellation");
     if (constellation) constellation.hidden = false;
     const replay = document.getElementById("replaySkyBtn");
@@ -661,7 +661,7 @@
 
   function unloadStarlightAssets() {
     const root = document.getElementById("starlightLayerRoot");
-    if (root) root.style.display = "none";
+    if (root) root.hidden = true;
     const constellation = document.getElementById("slHeaderConstellation");
     if (constellation) constellation.hidden = true;
     const replay = document.getElementById("replaySkyBtn");
