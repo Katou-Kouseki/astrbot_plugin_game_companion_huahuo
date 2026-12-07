@@ -35,6 +35,52 @@
   --toast-text: #ffffff;
   --card-shadow: 0 14px 32px rgba(35, 43, 38, .10);
   --panel-shadow: 0 18px 48px rgba(0, 0, 0, .18);
+
+  /* 上游新游戏 CSS 依赖的 --gc-* 变量：默认皮肤下也必须有值，
+     否则 v*.css 里 2200+ 处 var(--gc-*) 解析为空，连卧底舞台都会被覆盖。
+     观星台样式后加载时会用自己的宇宙色覆盖这一组映射。 */
+  --gc-bg: var(--page-bg);
+  --gc-bg-elevated: var(--surface-alt);
+  --gc-surface: var(--surface);
+  --gc-surface-strong: var(--surface-solid);
+  --gc-surface-soft: var(--green-soft);
+  --gc-surface-hover: var(--green-soft);
+  --gc-border: var(--border);
+  --gc-border-strong: var(--border-strong);
+  --gc-text: var(--text);
+  --gc-text-secondary: var(--muted);
+  --gc-text-muted: var(--muted);
+  --gc-muted: var(--muted);
+  --gc-accent: var(--green);
+  --gc-accent-strong: var(--green);
+  --gc-accent-glow: var(--green-soft);
+  --gc-accent-soft: var(--green-soft);
+  --gc-accent-text: var(--text-strong);
+  --gc-gold: var(--gold);
+  --gc-gold-soft: var(--gold-soft);
+  --gc-gold-border: var(--border-strong);
+  --gc-danger: var(--red);
+  --gc-danger-soft: var(--red-soft);
+  --gc-danger-border: var(--red);
+  --gc-info: var(--chat-other-text);
+  --gc-info-soft: var(--chat-other-bg);
+  --gc-violet: var(--warning);
+  --gc-violet-soft: var(--warning-soft);
+  --gc-btn-gradient: linear-gradient(180deg, var(--green), var(--green));
+  --gc-btn-gradient-hover: linear-gradient(180deg, var(--green), var(--green));
+  --gc-brand-gradient: linear-gradient(145deg, var(--surface-solid), var(--page-bg-solid));
+  --gc-shadow-card: var(--card-shadow);
+  --gc-shadow-stage: var(--panel-shadow);
+  --gc-shadow-btn: 0 2px 0 var(--border-strong);
+  --gc-radius-xl: 18px;
+  --gc-radius-lg: 14px;
+  --gc-radius-md: 10px;
+  --gc-radius-sm: 8px;
+  --gc-radius-pill: 999px;
+  --gc-ease: cubic-bezier(.2, .8, .2, 1);
+  --gc-font-sans: Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --gc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --gc-font-serif: "Noto Serif SC", "Songti SC", serif;
 }
 
 /* ========= 深色（夜间模式）覆盖 ========= */
@@ -72,6 +118,50 @@ body.dark {
   --toast-text: #202522;
   --card-shadow: 0 14px 32px rgba(0, 0, 0, .35);
   --panel-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+
+  /* 夜间模式同样要重算一遍：自定义属性在 :root 计算后不会随 body.dark 重解析 */
+  --gc-bg: var(--page-bg);
+  --gc-bg-elevated: var(--surface-alt);
+  --gc-surface: var(--surface);
+  --gc-surface-strong: var(--surface-solid);
+  --gc-surface-soft: var(--green-soft);
+  --gc-surface-hover: var(--green-soft);
+  --gc-border: var(--border);
+  --gc-border-strong: var(--border-strong);
+  --gc-text: var(--text);
+  --gc-text-secondary: var(--muted);
+  --gc-text-muted: var(--muted);
+  --gc-muted: var(--muted);
+  --gc-accent: var(--green);
+  --gc-accent-strong: var(--green);
+  --gc-accent-glow: var(--green-soft);
+  --gc-accent-soft: var(--green-soft);
+  --gc-accent-text: var(--text-strong);
+  --gc-gold: var(--gold);
+  --gc-gold-soft: var(--gold-soft);
+  --gc-gold-border: var(--border-strong);
+  --gc-danger: var(--red);
+  --gc-danger-soft: var(--red-soft);
+  --gc-danger-border: var(--red);
+  --gc-info: var(--chat-other-text);
+  --gc-info-soft: var(--chat-other-bg);
+  --gc-violet: var(--warning);
+  --gc-violet-soft: var(--warning-soft);
+  --gc-btn-gradient: linear-gradient(180deg, var(--green), var(--green));
+  --gc-btn-gradient-hover: linear-gradient(180deg, var(--green), var(--green));
+  --gc-brand-gradient: linear-gradient(145deg, var(--surface-solid), var(--page-bg-solid));
+  --gc-shadow-card: var(--card-shadow);
+  --gc-shadow-stage: var(--panel-shadow);
+  --gc-shadow-btn: 0 2px 0 var(--border-strong);
+  --gc-radius-xl: 18px;
+  --gc-radius-lg: 14px;
+  --gc-radius-md: 10px;
+  --gc-radius-sm: 8px;
+  --gc-radius-pill: 999px;
+  --gc-ease: cubic-bezier(.2, .8, .2, 1);
+  --gc-font-sans: Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --gc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --gc-font-serif: "Noto Serif SC", "Songti SC", serif;
 }
 
 * { box-sizing: border-box; }

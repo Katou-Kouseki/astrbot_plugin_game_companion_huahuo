@@ -88,7 +88,7 @@ def test_metadata_registers_default_management_page() -> None:
         "https://github.com/Katou-Kouseki/astrbot_plugin_game_companion_huahuo"
     )
     assert metadata["pages"] == [{"name": "游戏管理台", "title": "游戏管理台"}]
-    assert metadata["version"] == "0.7.3"
+    assert metadata["version"] == "0.7.4"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2717,3 +2717,35 @@ def test_party_ai_speech_event_is_wired() -> None:
     assert "generate_werewolf_speeches(" in main
     assert "v13_llm_callback=self._call_v13_llm" in main
     assert callable(getattr(GameCompanionPlugin, "_run_party_ai_speeches", None))
+
+
+def test_new_game_css_variables_have_default_values() -> None:
+    """默认皮肤下也要定义 --gc-*，否则 v*.css 的变量全部解析为空。"""
+    used: set[str] = set()
+    for css in (ROOT / "web").glob("*.css"):
+        if css.name == "starlight.css":
+            continue
+        used |= set(re.findall(r"var\((--gc-[a-z0-9-]+)", css.read_text(encoding="utf-8")))
+    app_css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+    defined = set(re.findall(r"(--gc-[a-z0-9-]+)\s*:", app_css))
+    assert used <= defined, f"app.css 缺少 gc 变量: {sorted(used - defined)}"
+
+
+def test_group_custom_content_defaults_are_safe() -> None:
+    """群房自定义棋盘与卡组默认收紧，且管理台有可配置开关。"""
+    from astrbot_plugin_game_companion_huahuo.room_manager import RoomManager
+
+    manager = RoomManager()
+    assert manager.custom_board_allow_group_custom_edit is False
+    assert manager.truth_or_dare_group_max_tier == "fun"
+    schema = json.loads((ROOT / "_conf_schema.json").read_text(encoding="utf-8"))
+    assert schema["custom_board"]["items"]["allow_group_custom_edit"]["default"] is False
+    assert schema["truth_or_dare"]["items"]["group_max_tier"]["default"] == "fun"
+
+
+def test_party_speech_guards_stale_game() -> None:
+    """切玩法重开后，旧局的 AI 发言不得落到新局。"""
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    manager = (ROOT / "room_manager.py").read_text(encoding="utf-8")
+    assert "expected_game=game" in main
+    assert "expected_game is not None and room.game is not expected_game" in manager

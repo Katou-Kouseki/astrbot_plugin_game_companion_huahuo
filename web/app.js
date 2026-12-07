@@ -592,6 +592,8 @@
 
   function applyTheme(theme) {
     document.body.classList.toggle("dark", theme === "dark");
+    // 观星台日间/夜间配色挂 html[data-theme]，canvas 与 CSS 必须一起切
+    document.documentElement.dataset.theme = theme;
     window.StarlightSky?.setTheme?.(theme);
     const iconEl = document.getElementById("themeIcon");
     if (iconEl) {
@@ -611,6 +613,7 @@
   function syncStarlight() {
     if (!document.body.classList.contains("skin-starlight")) return;
     const theme = document.body.classList.contains("dark") ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
     window.StarlightSky?.setTheme?.(theme);
     if (room) window.StarlightSky?.syncRoom?.(room);
   }
@@ -627,17 +630,32 @@
       syncStarlight();
       return;
     }
-    starlightAssetsLoaded = true;
     starlightCssEl = document.createElement("link");
     starlightCssEl.id = "starlightCss";
     starlightCssEl.rel = "stylesheet";
     starlightCssEl.href = "../../assets/starlight.css";
+    starlightCssEl.onerror = () => {
+      // 单次加载失败不能把开关永久锁死，下次开关允许重试
+      starlightCssEl?.remove();
+      starlightScriptEl?.remove();
+      starlightCssEl = null;
+      starlightScriptEl = null;
+      starlightAssetsLoaded = false;
+    };
     document.head.appendChild(starlightCssEl);
     starlightScriptEl = document.createElement("script");
     starlightScriptEl.id = "starlightSkyScript";
     starlightScriptEl.src = "../../assets/starlight_sky.js";
     starlightScriptEl.defer = true;
-    starlightScriptEl.onload = syncStarlight;
+    starlightScriptEl.onload = () => {
+      starlightAssetsLoaded = true;
+      syncStarlight();
+    };
+    starlightScriptEl.onerror = () => {
+      starlightScriptEl?.remove();
+      starlightScriptEl = null;
+      starlightAssetsLoaded = false;
+    };
     document.head.appendChild(starlightScriptEl);
   }
 
@@ -653,6 +671,7 @@
     starlightScriptEl?.remove();
     starlightCssEl = null;
     starlightScriptEl = null;
+    starlightAssetsLoaded = false;
   }
 
   function applySkin(enabled) {

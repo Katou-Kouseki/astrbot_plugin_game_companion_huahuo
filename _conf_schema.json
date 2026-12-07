@@ -1163,6 +1163,12 @@
         "description": "启用自定义冒险棋",
         "type": "bool",
         "default": true
+      },
+      "allow_group_custom_edit": {
+        "description": "允许群聊编辑或导入自定义棋盘",
+        "type": "bool",
+        "default": false,
+        "hint": "默认关闭，防止陌生玩家在群聊写入不当自定义互动格；私聊不受此限。"
       }
     }
   },
@@ -1174,6 +1180,19 @@
         "description": "启用真心话大冒险",
         "type": "bool",
         "default": true
+      },
+      "group_max_tier": {
+        "description": "群聊允许的最高题库档位",
+        "type": "string",
+        "default": "fun",
+        "options": ["chill", "fun", "sweet", "custom"],
+        "labels": [
+          "仅轻松破冰（chill）",
+          "最高趣味脑洞（fun，群聊推荐）",
+          "开放轻甜心动（sweet）",
+          "全部开放含自定义卡组（custom）"
+        ],
+        "hint": "限制群聊房间中玩家可选的最高档位，防止陌生玩家导入不当自定义卡组；私聊不受此限。"
       }
     }
   },

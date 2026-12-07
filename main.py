@@ -95,7 +95,7 @@ from .turtle_soup import (
     soup_profile,
     soup_solve_policy,
 )
-from .truth_or_dare import TruthOrDareStore
+from .truth_or_dare import TruthOrDareStore, normalize_tier as normalize_tod_tier
 from .turtle_soup_ai import (
     JUDGE_RETRY_SUFFIX,
     VALIDATION_RETRY_SUFFIX,
@@ -2335,6 +2335,13 @@ class GameCompanionPlugin(Star):
             game_type: self._cfg_bool(f"{game_type}.enabled", True)
             for game_type in SUPPORTED_GAMES
         }
+        # 群房自定义内容默认关闭，避免陌生玩家写入不当互动格；私聊不受限
+        self.custom_board_allow_group_custom_edit = self._cfg_bool(
+            "custom_board.allow_group_custom_edit", False
+        )
+        self.truth_or_dare_group_max_tier = normalize_tod_tier(
+            self._cfg("truth_or_dare.group_max_tier", "fun")
+        )
         self.turtle_soup_max_hints = self._cfg_int(
             "turtle_soup.max_hints", 3, minimum=0, maximum=20
         )
@@ -2739,6 +2746,12 @@ class GameCompanionPlugin(Star):
             global_stats_path=self.data_dir / "global_leaderboard.json",
             event_callback=self._on_room_event,
             v13_llm_callback=self._call_v13_llm,
+        )
+        self.manager.custom_board_allow_group_custom_edit = (
+            self.custom_board_allow_group_custom_edit
+        )
+        self.manager.truth_or_dare_group_max_tier = (
+            self.truth_or_dare_group_max_tier
         )
         self.room_server = GameRoomServer(
             self,
@@ -7666,24 +7679,27 @@ class GameCompanionPlugin(Star):
     ) -> None:
         """批量生成狼人杀 AI 发言；模型异常或超时时回退规则模式，不阻塞对局。"""
         game_type = str(game_type or room.game_type)
-        round_num = int(round_num or 1)
-        key = (room.room_id, game_type, round_num)
         inflight = self.__dict__.setdefault("_party_speech_inflight", set())
-        if key in inflight:
-            return
-        inflight.add(key)
+        key: tuple[str, str, int, int] | None = None
+        game: WerewolfGame | None = None
+        async with room.lock:
+            # 以锁内的真实对局对象为准，不信事件里可能过时的 round
+            if (
+                room.status != "active"
+                or room.game_type != game_type
+                or not isinstance(room.game, WerewolfGame)
+                or room.game.finished
+            ):
+                return
+            game = room.game
+            round_num = int(game.round)
+            # 同一局同一轮只跑一个任务；切玩法重开后 id(game) 变化，旧任务不会占位
+            key = (room.room_id, game_type, round_num, id(game))
+            if key in inflight:
+                return
+            inflight.add(key)
+            speech_mode = game.ai_speech_mode
         try:
-            async with room.lock:
-                if (
-                    room.status != "active"
-                    or room.game_type != game_type
-                    or not isinstance(room.game, WerewolfGame)
-                    or room.game.finished
-                    or room.game.round != round_num
-                ):
-                    return
-                game = room.game
-                speech_mode = game.ai_speech_mode
             llm_call = None
             if str(speech_mode).strip().lower() != "rule":
 
@@ -7712,10 +7728,11 @@ class GameCompanionPlugin(Star):
                 )
                 speeches = await generate_werewolf_speeches(game, mode="rule")
             await self.manager.apply_party_ai_speeches(
-                room, game_type, round_num, speeches
+                room, game_type, round_num, speeches, expected_game=game
             )
         finally:
-            inflight.discard(key)
+            if key is not None:
+                inflight.discard(key)
 
     async def _call_v13_llm(
         self, room: GameRoom, system_prompt: str, user_prompt: str
@@ -14685,6 +14702,18 @@ class GameCompanionPlugin(Star):
             for game_type in SUPPORTED_GAMES
         }
         self.manager.enabled_games.update(self.enabled_games)
+        self.custom_board_allow_group_custom_edit = self._cfg_bool(
+            "custom_board.allow_group_custom_edit", False
+        )
+        self.truth_or_dare_group_max_tier = normalize_tod_tier(
+            self._cfg("truth_or_dare.group_max_tier", "fun")
+        )
+        self.manager.custom_board_allow_group_custom_edit = (
+            self.custom_board_allow_group_custom_edit
+        )
+        self.manager.truth_or_dare_group_max_tier = (
+            self.truth_or_dare_group_max_tier
+        )
         self.turtle_soup_max_hints = self._cfg_int(
             "turtle_soup.max_hints", 3, minimum=0, maximum=20
         )

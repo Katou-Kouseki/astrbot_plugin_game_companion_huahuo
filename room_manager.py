@@ -107,6 +107,7 @@ from .tictactoe import NOUGHT as TICTACTOE_NOUGHT
 from .tictactoe import TicTacToeGame
 from .tictactoe import X as TICTACTOE_X
 from .trusted_identity import TrustedIdentity
+from .truth_or_dare import normalize_tier as normalize_tod_tier
 from .turtle_soup import (
     SoupContentLevel,
     SoupPuzzle,
@@ -713,7 +714,7 @@ class RoomManager:
         self.ludo_planes_per_side = 2
         self.truth_or_dare_default_tier = "chill"
         self.truth_or_dare_group_max_tier = "fun"
-        self.custom_board_allow_group_custom_edit = True
+        self.custom_board_allow_group_custom_edit = False
         self.bomb_defusal_time_limit_seconds = 240
         self.bomb_defusal_enable_nested = True
         self.codenames_duet_max_turns = 9
@@ -12494,6 +12495,7 @@ class RoomManager:
         game_type: str,
         round_num: int,
         speeches: Mapping[str, str],
+        expected_game: Any | None = None,
     ) -> list[dict[str, Any]]:
         """Commit batch-generated AI speeches if the room is still on the same round."""
         finished = False
@@ -12506,6 +12508,7 @@ class RoomManager:
                 or not isinstance(room.game, (WerewolfGame, UndercoverGame))
                 or room.game.finished
                 or room.game.round != int(round_num)
+                or (expected_game is not None and room.game is not expected_game)
             ):
                 return []
             if not self._has_pending_ai_speeches(room.game):
