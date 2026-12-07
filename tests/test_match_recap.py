@@ -861,3 +861,41 @@ async def test_admin_memories_overview_diagnostics_simulation_and_crud(
     bad_store = MatchRecapStore(bad_path)
     _, bad_stats = bad_store.list_all_admin()
     assert "读取失败" in bad_stats["last_error"]
+
+
+def test_admin_extension_page_wires_memories_panel_safely() -> None:
+    page_dir = ROOT / "pages" / "game-manager"
+    html = (page_dir / "index.html").read_text(encoding="utf-8")
+    js = (page_dir / "manager.js").read_text(encoding="utf-8")
+    css = (page_dir / "manager.css").read_text(encoding="utf-8")
+
+    assert 'data-panel="memories"' in html
+    assert 'id="memoriesPanel"' in html
+    assert 'id="memoryDetailDialog"' in html
+    assert 'id="memoriesGrid"' in html
+    assert 'id="memHealthChecks"' in html
+    assert 'id="runMemSimBtn"' in html
+    assert 'id="saveMemoryConfigBtn"' in html
+    assert 'id="toggleMaskIdBtn"' in html
+    assert "https://" not in html
+    assert "<script>" not in html
+
+    assert 'endpoint("GET", "memories")' in js
+    assert 'endpoint("POST", "memories/action"' in js
+    assert 'endpoint("POST", "memories/config"' in js
+    assert "window.confirm" not in js
+    mem_section = js[js.index("// Match Recap Memories Panel") : js.index("function showPanel(")]
+    assert "innerHTML" not in mem_section
+    assert ".style." not in mem_section
+
+    assert ".memories-grid" in css
+    assert "dialog.memory-detail-dialog" in css
+    mem_css = css[css.index("Match Recap Memories Overview") :]
+    assert "backdrop-filter" not in mem_css
+
+
+def test_page_memory_apis_registered() -> None:
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'f"{PAGE_API_PREFIX}/memories"' in source
+    assert 'f"{PAGE_API_PREFIX}/memories/action"' in source
+    assert 'f"{PAGE_API_PREFIX}/memories/config"' in source
