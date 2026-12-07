@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.23"
+    assert metadata["version"] == "0.7.24"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2720,6 +2720,9 @@ def test_starlight_skin_toggle() -> None:
     assert 'starlightCssEl.href = "../../assets/starlight.css";' in js
     assert 'starlightCompatEl.href = "../../assets/starlight_compat.css";' in js
     assert 'starlightScriptEl.src = "../../assets/starlight_sky.js";' in js
+    server = (ROOT / "server.py").read_text(encoding="utf-8")
+    assert '"starlight_compat.css",' in server
+    assert (ROOT / "web" / "starlight_compat.css").is_file()
     assert 'id="starlightLayerRoot"' in html
     assert 'id="starlightSkyCanvas"' in html
     assert "window.StarlightSky?.syncRoom?.(room)" in js
@@ -2743,6 +2746,10 @@ def test_starlight_compat_covers_legacy_room_components() -> None:
     for panel in (".turn-panel", ".seat-panel", ".score-panel", ".people-panel"):
         assert f"body.skin-starlight {panel}" in css
     assert "body.skin-starlight .brand-mark" in css
+    assert "body.skin-starlight .brand {" in css
+    assert "grid-template-columns: 40px minmax(0, 1fr);" in css
+    assert "body.skin-starlight .game-tagline {" in css
+    assert "text-overflow: ellipsis;" in css
     assert "body.skin-starlight .topbar-right" in css
 
 
@@ -2964,3 +2971,22 @@ def test_replay_controls_have_single_owner() -> None:
     assert 'document.getElementById("replayPlay")?.addEventListener("click"' in app
     assert 'document.getElementById("replayPlay")?.addEventListener("click"' not in v4
     assert 'document.getElementById("replaySlider")?.addEventListener("input"' not in v4
+
+
+def test_memory_cards_have_stagger_helper() -> None:
+    """管理台复盘记忆卡片入场动画必须有定义，否则切换页签会抛 ReferenceError。"""
+    js = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
+    css = (ROOT / "pages" / "game-manager" / "manager.css").read_text(encoding="utf-8")
+    assert "function applyCardStagger(" in js
+    assert "if (animate) applyCardStagger(card, index);" in js
+    assert ".memory-card.is-staggered" in css
+    assert "--stagger-delay" in css
+
+
+def test_replay_board_accepts_object_move_history() -> None:
+    """后端复盘步骤是对象；前端若按数组过滤会得到空棋盘。"""
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    assert "function replayBoardAt(stepCount)" in app
+    assert "const row = st?.row ?? st?.[0];" in app
+    assert "const col = st?.col ?? st?.[1];" in app
+    assert 'room.game_type === "tictactoe" ? (st.mark ?? st.color) : st.color' in app

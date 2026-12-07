@@ -1474,6 +1474,13 @@
     target.replaceChildren(...nodes);
   }
 
+  // 复盘记忆卡片的入场错峰：只设置 CSS 变量，动画交给 manager.css。
+  function applyCardStagger(card, index) {
+    if (!card) return;
+    card.classList.add("is-staggered");
+    card.style.setProperty("--stagger-delay", `${Math.min(index, 12) * 40}ms`);
+  }
+
   // ==========================
   // Match Recap Memories Panel
   // ==========================

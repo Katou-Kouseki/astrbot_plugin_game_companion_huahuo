@@ -516,6 +516,7 @@ class GameRoomServer:
         "v15_c.css",
         "starlight_sky.js",
         "starlight.css",
+        "starlight_compat.css",
         "guest_bots.js",
         "guest_bots.css",
     }

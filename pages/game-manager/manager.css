@@ -826,6 +826,22 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
   transform: translateY(-1px);
 }
 
+.memory-card.is-staggered {
+  animation: memory-card-enter 320ms ease both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
+@keyframes memory-card-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memory-card.is-staggered {
+    animation: none;
+  }
+}
+
 .memory-card.is-hot {
   border-color: var(--gc-border-strong);
 }

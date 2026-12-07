@@ -1719,9 +1719,13 @@
     } else {
       for (let i = 0; i < limit; i += 1) {
         const st = replaySteps[i];
-        if (!Array.isArray(st)) continue;
-        const val = room.game_type === "tictactoe" ? st.mark : st.color;
-        if (cells[st.row] && cells[st.row][st.col] !== undefined) cells[st.row][st.col] = val;
+        if (!st) continue;
+        // 后端 move_history 是对象（{row,col,color}），不是数组；
+        // 旧代码把对象全跳过，导致复盘棋盘一直是空盘。
+        const row = st?.row ?? st?.[0];
+        const col = st?.col ?? st?.[1];
+        const val = room.game_type === "tictactoe" ? (st.mark ?? st.color) : st.color;
+        if (cells[row] && cells[row][col] !== undefined) cells[row][col] = val;
       }
     }
     return { board: cells, lastMove: last && last.row !== undefined ? [last.row, last.col] : null };
