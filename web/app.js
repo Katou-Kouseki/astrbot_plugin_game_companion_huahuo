@@ -1607,6 +1607,45 @@
   /**
    * 按当前游戏类型刷新右栏「游戏规则 + 全局战绩」的内容（规则文案、标题、排行榜）。
    */
+  // ===== 棋盘 HUD：回合状态 + 黑白棋子数平衡条（源自上游 0.3.0） =====
+  function renderBoardHud() {
+    const HUD_GAMES = ["gomoku", "xiangqi", "tictactoe", "othello", "weiqi", "connect4"];
+    const hud = document.getElementById("boardHud");
+    if (!hud) return;
+    hud.hidden = !HUD_GAMES.includes(room?.game_type);
+    if (hud.hidden) return;
+    const primary = document.getElementById("boardHudPrimary");
+    const secondary = document.getElementById("boardHudSecondary");
+    const bal = document.getElementById("othelloBalance");
+    if (bal) bal.hidden = room.game_type !== "othello";
+    const game = room.game || {};
+    const moves = Number(game.move_count || 0);
+    if (!game || !moves) {
+      if (primary) primary.textContent = statusLabel(room.status);
+      if (secondary) secondary.textContent = room.is_player ? "选择先后手后即可开局" : "等待玩家入座";
+      return;
+    }
+    const turnLabel = game.turn === "red" ? "红方" : game.turn === "black" ? "黑方"
+      : game.turn === "human" ? "我方" : game.turn === "bot" ? "花火"
+      : game.turn === "X" || game.turn === 1 ? "X" : game.turn === "O" || game.turn === 2 ? "O" : "";
+    if (primary) primary.textContent = game.winner ? "对局结束"
+      : `第 ${moves} 手 · ${turnLabel ? `${turnLabel}回合` : "进行中"}`;
+    if (secondary) secondary.textContent = room.is_player ? "轮到你落子" : "观众视角";
+    if (room.game_type === "othello" && bal) {
+      const black = Number(game.black_count ?? 2);
+      const white = Number(game.white_count ?? 2);
+      const total = Math.max(1, black + white);
+      const bc = document.getElementById("othelloBlackCount");
+      const wc = document.getElementById("othelloWhiteCount");
+      const bb = document.getElementById("othelloBarBlack");
+      const wb = document.getElementById("othelloBarWhite");
+      if (bc) bc.textContent = String(black);
+      if (wc) wc.textContent = String(white);
+      if (bb) bb.style.width = `${(black / total) * 100}%`;
+      if (wb) wb.style.width = `${(white / total) * 100}%`;
+    }
+  }
+
   function renderGameInfoPanel(room) {
     const meta = UC_GAME_META[(room && room.game_type) || ""] || {
       name: "当前",
@@ -2611,6 +2650,8 @@
     applyGameStageVisibility();
     // 提子动画按「手数变化」触发，必须在画棋盘之前同步状态
     syncCaptureFx();
+    syncXiangqiSeal();
+    renderBoardHud();
     // 谁是卧底房间：隐藏通用「玩家/平局/花火」比分（多人语音局不适用），右侧由战绩榜与阶段条接管
     document.body.classList.toggle("room-undercover", room.game_type === "undercover");
     // 右栏「游戏规则 + 全局战绩」面板：按当前游戏类型动态展示对应内容
@@ -7307,6 +7348,12 @@
     cells.forEach((row, rowIndex) => row.forEach((mark, columnIndex) => {
       if (mark) drawTicTacToeMark(rowIndex, columnIndex, mark, inset, cell);
     }));
+    const winLine = findTicTacToeWinLine(cells, room?.game?.winner);
+    if (winLine) {
+      const [[r1, c1], [r2, c2]] = winLine;
+      drawWinBeam(inset + (c1 + 0.5) * cell, inset + (r1 + 0.5) * cell,
+                  inset + (c2 + 0.5) * cell, inset + (r2 + 0.5) * cell, 14);
+    }
   }
 
   function drawTicTacToeMark(row, column, mark, inset, cell) {
@@ -7330,6 +7377,60 @@
     context.beginPath();
     context.arc(centerX, centerY, radius, 0, Math.PI * 2);
     context.stroke();
+  }
+
+  // ===== 棋类胜利金光连线（源自上游 0.3.0） =====
+  function findGomokuWinLine(cells, winner) {
+    if (!winner || !Array.isArray(cells) || cells.length !== 15) return null;
+    const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (let r = 0; r < 15; r += 1) {
+      for (let c = 0; c < 15; c += 1) {
+        if (cells[r][c] !== winner) continue;
+        for (const [dr, dc] of dirs) {
+          const line = [[r, c]];
+          let nr = r + dr, nc = c + dc;
+          while (nr >= 0 && nr < 15 && nc >= 0 && nc < 15 && cells[nr][nc] === winner) {
+            line.push([nr, nc]); nr += dr; nc += dc;
+          }
+          if (line.length >= 5) return [line[0], line[line.length - 1]];
+        }
+      }
+    }
+    return null;
+  }
+
+  function findTicTacToeWinLine(cells, winner) {
+    if (!winner || !Array.isArray(cells) || cells.length !== 3) return null;
+    const lines = [
+      [[0,0],[0,2]], [[1,0],[1,2]], [[2,0],[2,2]],
+      [[0,0],[2,0]], [[0,1],[2,1]], [[0,2],[2,2]],
+      [[0,0],[2,2]], [[0,2],[2,0]],
+    ];
+    for (const [start, end] of lines) {
+      const midR = (start[0] + end[0]) / 2;
+      const midC = (start[1] + end[1]) / 2;
+      if (cells[start[0]][start[1]] === winner && cells[midR][midC] === winner && cells[end[0]][end[1]] === winner) {
+        return [start, end];
+      }
+    }
+    return null;
+  }
+
+  function drawWinBeam(x1, y1, x2, y2, width = 10) {
+    context.save();
+    context.lineCap = "round";
+    context.lineWidth = width;
+    context.strokeStyle = "rgba(240, 185, 91, 0.92)";
+    context.shadowColor = "rgba(240, 185, 91, 0.95)";
+    context.shadowBlur = 18;
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+    context.lineWidth = width * 0.35;
+    context.strokeStyle = "#fffbeb";
+    context.stroke();
+    context.restore();
   }
 
   function drawGomoku() {
@@ -7372,6 +7473,11 @@
       context.fillStyle = palette.lastMoveDot;
       context.fill();
     }
+    const winLine = findGomokuWinLine(cells, room?.game?.winner);
+    if (winLine) {
+      const [[r1, c1], [r2, c2]] = winLine;
+      drawWinBeam(margin + c1 * gap, margin + r1 * gap, margin + c2 * gap, margin + r2 * gap, 10);
+    }
   }
 
   function drawGomokuStone(row, column, color, margin, gap) {
@@ -7408,6 +7514,115 @@
   // 后端在快照里给出被提棋子的坐标；这里按「手数变化」触发一段 1.5 秒的残影动画，
   // 并在落点旁边飘一个「提 N 子」气泡。纯前端 diff 不可靠（一次轮询可能合并两手），
   // 所以坐标一律以服务端为准。
+  // ===== 中国象棋「將軍 / 絕殺」朱砂印章（源自上游 0.3.0） =====
+  let xiangqiSealTimer = null;
+  let xiangqiSealFadeTimer = null;
+  let lastXiangqiSealKey = "";
+
+  function findXiangqiGeneral(cells, side) {
+    if (!Array.isArray(cells) || cells.length !== 10) return null;
+    const target = side === "red" ? "K" : "k";
+    for (let r = 0; r < 10; r += 1) {
+      for (let c = 0; c < 9; c += 1) {
+        if (cells[r]?.[c] === target) return [r, c];
+      }
+    }
+    return null;
+  }
+
+  function isXiangqiSideInCheck(cells, side) {
+    const pos = findXiangqiGeneral(cells, side);
+    if (!pos) return false;
+    const [kr, kc] = pos;
+    const isRed = side === "red";
+    const enemyR = isRed ? "r" : "R";
+    const enemyC = isRed ? "c" : "C";
+    const enemyN = isRed ? "n" : "N";
+    const enemyP = isRed ? "p" : "P";
+    const enemyK = isRed ? "k" : "K";
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (const [dr, dc] of dirs) {
+      let r = kr + dr;
+      let c = kc + dc;
+      let screens = 0;
+      while (r >= 0 && r < 10 && c >= 0 && c < 9) {
+        const piece = cells[r]?.[c];
+        if (piece && piece !== ".") {
+          if (screens === 0) {
+            if (piece === enemyR) return true;
+            if (piece === enemyK && dc === 0) return true;
+            screens = 1;
+          } else {
+            if (piece === enemyC) return true;
+            break;
+          }
+        }
+        r += dr; c += dc;
+      }
+    }
+    const knightOffsets = [[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[-1,2],[1,-2],[1,2]];
+    for (const [dr, dc] of knightOffsets) {
+      const nr = kr + dr, nc = kc + dc;
+      if (nr < 0 || nr >= 10 || nc < 0 || nc >= 9) continue;
+      if (cells[nr]?.[nc] !== enemyN) continue;
+      const legR = Math.abs(dr) === 2 ? nr - Math.sign(dr) : nr;
+      const legC = Math.abs(dc) === 2 ? nc - Math.sign(dc) : nc;
+      if (cells[legR]?.[legC] === ".") return true;
+    }
+    if (isRed) {
+      if (cells[kr - 1]?.[kc] === enemyP) return true;
+      if (kr >= 5 && (cells[kr]?.[kc - 1] === enemyP || cells[kr]?.[kc + 1] === enemyP)) return true;
+    } else {
+      if (cells[kr + 1]?.[kc] === enemyP) return true;
+      if (kr <= 4 && (cells[kr]?.[kc - 1] === enemyP || cells[kr]?.[kc + 1] === enemyP)) return true;
+    }
+    return false;
+  }
+
+  function hideXiangqiSeal() {
+    window.clearTimeout(xiangqiSealTimer);
+    window.clearTimeout(xiangqiSealFadeTimer);
+    const seal = document.getElementById("xiangqiSeal");
+    if (!seal) return;
+    seal.hidden = true;
+    seal.classList.remove("is-fading", "is-checkmate");
+  }
+
+  function showXiangqiSeal(isCheckmate = false) {
+    const seal = document.getElementById("xiangqiSeal");
+    if (!seal) return;
+    window.clearTimeout(xiangqiSealTimer);
+    window.clearTimeout(xiangqiSealFadeTimer);
+    const text = document.getElementById("xiangqiSealText");
+    const sub = document.getElementById("xiangqiSealSub");
+    if (text) text.textContent = isCheckmate ? "絕殺" : "將軍";
+    if (sub) sub.textContent = isCheckmate ? "CHECKMATE" : "CHECK";
+    seal.className = `xiangqi-seal ${isCheckmate ? "is-checkmate" : ""}`;
+    seal.hidden = false;
+    const holdMs = isCheckmate ? 2500 : 1450;
+    xiangqiSealTimer = window.setTimeout(() => {
+      if (isLiteEffects()) { seal.hidden = true; return; }
+      seal.classList.add("is-fading");
+      xiangqiSealFadeTimer = window.setTimeout(() => {
+        seal.hidden = true;
+        seal.classList.remove("is-fading");
+      }, 420);
+    }, holdMs);
+  }
+
+  function syncXiangqiSeal() {
+    if (room?.game_type !== "xiangqi") { hideXiangqiSeal(); lastXiangqiSealKey = ""; return; }
+    const game = room.game || {};
+    if (!Array.isArray(game.board)) return;
+    if (game.winner) {
+      const key = `mate:${game.move_count || 0}:${game.winner}`;
+      if (key !== lastXiangqiSealKey) { lastXiangqiSealKey = key; showXiangqiSeal(true); }
+    } else if (!game.draw && isXiangqiSideInCheck(game.board, game.turn)) {
+      const key = `check:${game.move_count || 0}:${game.turn}`;
+      if (key !== lastXiangqiSealKey) { lastXiangqiSealKey = key; showXiangqiSeal(false); }
+    }
+  }
+
   const CAPTURE_FX_MS = 1500;
   const captureFx = {
     roomId: "",
@@ -9281,6 +9496,8 @@
       getVisitorToken: () => visitorToken,
       getTheme: () => (document.body.classList.contains("dark") ? "dark" : "light"),
       isLiteEffects,
+      showXiangqiSeal,
+      isXiangqiSideInCheck,
       request,
       endpoint,
       setRoom,

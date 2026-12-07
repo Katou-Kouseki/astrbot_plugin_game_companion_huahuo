@@ -236,8 +236,35 @@
           </div>
         </div>
 
+        <div id="boardHud" class="board-hud" aria-live="polite">
+          <div class="board-hud-meta">
+            <span id="boardHudPrimary" class="hud-pill hud-primary">准备对弈</span>
+            <span id="boardHudSecondary" class="hud-pill hud-secondary"></span>
+          </div>
+          <div id="othelloBalance" class="othello-balance" hidden aria-label="黑白子数对比">
+            <span class="othello-side black">
+              <i class="mini-disc black" aria-hidden="true"></i><span>黑</span>
+              <strong id="othelloBlackCount">2</strong>
+            </span>
+            <div class="othello-bar" aria-hidden="true">
+              <span id="othelloBarBlack" class="othello-bar-fill black"></span>
+              <span id="othelloBarWhite" class="othello-bar-fill white"></span>
+            </div>
+            <span class="othello-side white">
+              <strong id="othelloWhiteCount">2</strong><span>白</span>
+              <i class="mini-disc white" aria-hidden="true"></i>
+            </span>
+          </div>
+        </div>
+
         <div class="board-stage">
           <canvas id="board" width="760" height="760" aria-label="棋盘"></canvas>
+          <div id="xiangqiSeal" class="xiangqi-seal" hidden aria-live="polite">
+            <div class="seal-frame">
+              <strong id="xiangqiSealText">將軍</strong>
+              <small id="xiangqiSealSub">CHECK</small>
+            </div>
+          </div>
           <!-- 开局换边提醒：每局开始时短暂浮在棋盘上方，明确「你执什么颜色」 -->
           <div id="sideBanner" class="side-banner" hidden aria-live="polite">
             <span id="sideBannerStone" class="side-banner-stone black"></span>
