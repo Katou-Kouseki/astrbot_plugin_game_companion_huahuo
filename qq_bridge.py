@@ -335,7 +335,7 @@ def _pending_label(result: dict[str, Any]) -> str:
     who = str(result.get("pending_asker") or "").strip()
     number = int(result.get("pending_number") or 0)
     if result.get("pending_for_bot"):
-        who = "Bot"
+        who = "花火"
     elif who and number:
         who = f"{who}（{number} 号）"
     elif number:

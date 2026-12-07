@@ -737,7 +737,7 @@ class GameRoom:
     twenty_questions_recent_answers: list[str] = field(default_factory=list)
     # 上游新玩法编排所需的房间级状态；花火保持默认，不引入客座 Bot 行为。
     recent_unlocked_badges: dict[str, list[dict[str, object]]] = field(default_factory=dict)
-    bot_name: str = "Bot"
+    bot_name: str = "花火"
     bot_chat_chain_count: int = 0
     consecutive_bot_chats: int = 0
     state_seq: int = 0

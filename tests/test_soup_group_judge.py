@@ -541,7 +541,7 @@ def test_pending_label_keeps_full_text_and_marks_bot_asker() -> None:
             "pending_kind": "question",
         }
     )
-    assert bot.startswith("Bot问「")
+    assert bot.startswith("花火问「")
 
 
 @pytest.mark.asyncio
@@ -571,7 +571,7 @@ async def test_bot_pending_is_announced_to_group() -> None:
         room, payload
     ) is True
     _room, first = plugin._send_to_origin.await_args.args  # noqa: SLF001
-    assert "Bot问「灯塔当天有人值班吗？」" in first
+    assert "花火问「灯塔当天有人值班吗？」" in first
     assert "引用本条" in first and "引用提问人那条消息" in first
 
     # 同一局第二条：还写清裁的是哪条，但不再挂那一大段引导
@@ -580,7 +580,7 @@ async def test_bot_pending_is_announced_to_group() -> None:
         room, second_payload
     ) is True
     _room, second = plugin._send_to_origin.await_args.args  # noqa: SLF001
-    assert "Bot问「那天有船经过吗？」" in second
+    assert "花火问「那天有船经过吗？」" in second
     assert "引用本条" not in second and "判定词" not in second
 
 

@@ -482,7 +482,7 @@
     }
 
     function getBotName() {
-      return host?.botDisplayName?.() || host?.botName?.() || "星澜";
+      return host?.botDisplayName?.() || host?.botName?.() || "花火";
     }
 
     function visitorsSig(room) {

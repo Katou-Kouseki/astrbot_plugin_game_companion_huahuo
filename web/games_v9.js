@@ -383,7 +383,7 @@
     }
 
     function botName() {
-      return host.botName ? host.botName() : "Bot";
+      return host.botName ? host.botName() : "花火";
     }
 
     function isPlaybackRunning(gameType) {

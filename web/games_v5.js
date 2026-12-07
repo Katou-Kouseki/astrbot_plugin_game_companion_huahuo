@@ -67,11 +67,11 @@
     return String(ev.summary || ev.message || ev.text || ev.label || fallback);
   }
 
-  function actorName(actor, botLabel = "Bot") {
+  function actorName(actor, botLabel = "花火") {
     return actor === "bot" ? botLabel : "你";
   }
 
-  function formatFrEvent(ev, fallback = "", botLabel = "Bot") {
+  function formatFrEvent(ev, fallback = "", botLabel = "花火") {
     if (!ev) return fallback;
     if (typeof ev === "string") return ev;
     const who = actorName(ev.actor, botLabel);
@@ -97,7 +97,7 @@
     return eventText(ev, fallback);
   }
 
-  function formatLudoEvent(ev, fallback = "", botLabel = "Bot") {
+  function formatLudoEvent(ev, fallback = "", botLabel = "花火") {
     if (!ev) return fallback;
     if (typeof ev === "string") return ev;
     const who = actorName(ev.actor, botLabel);
@@ -151,7 +151,7 @@
     return eventText(ev, fallback);
   }
 
-  function formatCbEvent(ev, fallback = "", botLabel = "Bot") {
+  function formatCbEvent(ev, fallback = "", botLabel = "花火") {
     if (!ev) return fallback;
     if (typeof ev === "string") return ev;
     const who = actorName(ev.actor, botLabel);
@@ -473,7 +473,7 @@
       frPlaybackActive = true;
       frPlaybackStep = ev;
       const isLite = Boolean(host.isLiteEffects?.());
-      const bName = host.botName ? host.botName() : "Bot";
+      const bName = host.botName ? host.botName() : "花火";
       const hCard = document.getElementById("frHumanFighter");
       const bCard = document.getElementById("frBotFighter");
       hCard?.classList.remove("is-targeted", "is-hit-shake", "is-heal-flash", "is-acting-pulse");
@@ -620,7 +620,7 @@
         enqueueFrEventsFromGame(room, g);
       }
 
-      const bName = host.botName ? host.botName() : "Bot";
+      const bName = host.botName ? host.botName() : "花火";
       const botLabelEl = document.getElementById("frBotLabel");
       if (botLabelEl) botLabelEl.textContent = `${bName} 生命`;
 
@@ -1078,7 +1078,7 @@
 
       const isLight = host.getTheme() === "light";
       const g = room.game;
-      const bName = host.botName ? host.botName() : "Bot";
+      const bName = host.botName ? host.botName() : "花火";
       const pad = 22;
       const gridSize = size - pad * 2;
       const cell = gridSize / 11;
@@ -1813,7 +1813,7 @@
         enqueueLudoEventsFromGame(room, g);
       }
 
-      const bName = host.botName ? host.botName() : "Bot";
+      const bName = host.botName ? host.botName() : "花火";
       const perSide = Number(g?.planes_per_side || 2);
       const hPlanes = (ludoPlaybackActive && ludoReplayPlanes) ? ludoReplayPlanes.human : (g?.human_planes || []);
       const bPlanes = (ludoPlaybackActive && ludoReplayPlanes) ? ludoReplayPlanes.bot : (g?.bot_planes || []);
@@ -1969,11 +1969,11 @@
         const banner = document.getElementById("lbLastPlayBanner");
         if (!g) banner.textContent = "点击右侧「开始新一局」进入骗子酒馆。";
         else if (lp) {
-          const who = lp.actor === "human" ? "你" : "Bot";
+          const who = lp.actor === "human" ? "你" : "花火";
           const cnt = Number(lp.count || lp.card_count || 1);
           banner.textContent = `${who}暗出了 ${cnt} 张「${targetRank}」`;
         } else {
-          banner.textContent = g.turn === "human" ? `轮到你先手暗出 1–3 张「${targetRank}」` : "Bot 正在出牌…";
+          banner.textContent = g.turn === "human" ? `轮到你先手暗出 1–3 张「${targetRank}」` : "花火正在出牌…";
         }
 
         // Reveal banner & cards
@@ -1982,8 +1982,8 @@
         const rev = (phase === "reveal" || g?.finished) ? g?.last_reveal : null;
         if (rev) {
           revBanner.hidden = false;
-          const caller = (rev.challenger || rev.caller) === "human" ? "你" : "Bot";
-          const loser = rev.loser === "human" ? "你" : "Bot";
+          const caller = (rev.challenger || rev.caller) === "human" ? "你" : "花火";
+          const loser = rev.loser === "human" ? "你" : "花火";
           const wasLie = rev.was_bluff ?? rev.was_lie ?? rev.is_liar;
           const hitText = rev.triggered_lethal || rev.lethal ? "触发实弹，对决结束！" : "空弹惊险过关！";
           revBanner.textContent = `${caller}喊骗子！${wasLie ? "抓包成功，果然在撒谎！" : "全是真牌，质疑失误！"} ${loser}扣动命运转轮：${hitText}`;
@@ -2112,7 +2112,7 @@
         ? "等待开局"
         : g.finished
         ? (g.winner === "human" ? "成功脱手！" : "抱鬼落败")
-        : g.turn === "human" ? "轮到你抽牌" : "Bot 抽牌中";
+        : g.turn === "human" ? "轮到你抽牌" : "花火抽牌中";
       document.getElementById("omBotCount").textContent = `${bCount} 张`;
       document.getElementById("omHumanCount").textContent = `${hCount} 张`;
       document.getElementById("omTeaseText").textContent = g?.bot_tease
@@ -2121,7 +2121,7 @@
           : "挑一张吧，别被我的表情骗到哦～");
       document.getElementById("omEventStrip").textContent = formatOmEvent(
         g?.last_event,
-        "点击上方 Bot 暗牌抽取，抽到同点数自动配对消除！",
+        "点击上方花火暗牌抽取，抽到同点数自动配对消除！",
       );
       document.getElementById("omShuffleAction").disabled = !(
         room.is_player && room.status === "active" && g && !g.finished && hHand.length > 1 && !busyLocal
@@ -2140,7 +2140,7 @@
       if (bCount === 0) {
         const empty = document.createElement("span");
         empty.className = "tq-tag-empty";
-        empty.textContent = "Bot 手牌已清空";
+        empty.textContent = "花火手牌已清空";
         botFan.appendChild(empty);
       } else {
         for (let i = 0; i < bCount; i += 1) {
@@ -2149,7 +2149,7 @@
           btn.className = "om-back-card";
           btn.disabled = !canDraw;
           btn.textContent = `${i + 1}`;
-          btn.setAttribute("aria-label", `抽取 Bot 第 ${i + 1} 张暗牌`);
+          btn.setAttribute("aria-label", `抽取花火第 ${i + 1} 张暗牌`);
           btn.addEventListener("click", () => oldMaidAction({ action: "draw", slot_index: i }));
           botFan.appendChild(btn);
         }
@@ -2259,7 +2259,7 @@
       const room = host.getRoom();
       if (room?.game_type !== "custom_board") return;
       const g = room.game;
-      const bName = host.botName ? host.botName() : "Bot";
+      const bName = host.botName ? host.botName() : "花火";
       const cells = Array.isArray(g?.cells) ? g.cells : [];
       const size = Number(g?.board_size || cells.length || 28);
       const hPos = Number(g?.human_pos || 0);
@@ -2630,7 +2630,7 @@
       const room = host.getRoom();
       if (room?.game_type !== "truth_or_dare") return;
       const g = room.game;
-      const bName = host.botName ? host.botName() : "Bot";
+      const bName = host.botName ? host.botName() : "花火";
       const phase = g?.phase || "spin";
       const tier = g?.tier || "chill";
       const target = g?.current_target || "";
@@ -2984,7 +2984,7 @@
         window.clearTimeout(cbAutoBotRollTimer);
         cbAutoBotRollTimer = 0;
         host.SoundFX.dice();
-        postGameAction("custom_board/action", { action: "bot_roll" }, "Bot 掷骰失败");
+        postGameAction("custom_board/action", { action: "bot_roll" }, "花火掷骰失败");
       });
       document.getElementById("cbAckEventBtn")?.addEventListener("click", () => {
         const btn = document.getElementById("cbAckEventBtn");

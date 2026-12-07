@@ -524,7 +524,7 @@
         else { tier = "defeat"; headline = "惜败收官 · 再战"; }
       } else if (type === "turtle_soup" || type === "twenty_questions" || type === "draw_guess") {
         if (game.solved) { tier = "victory"; headline = "心有灵犀 · 完美通关！"; }
-        else if (game.bot_solved) { tier = "victory"; headline = "默契满分 · Bot 猜中！"; }
+        else if (game.bot_solved) { tier = "victory"; headline = "默契满分 · 花火猜中！"; }
         else { tier = "draw"; headline = "谜底揭晓 · 精彩回合"; }
       } else if (type === "blackjack") {
         const own = game.hands?.[String(room?.visitor_number)];
@@ -534,7 +534,7 @@
         else { tier = "defeat"; headline = "庄家胜出 · 下局再战"; }
       } else if (["pig_dice", "liars_dice", "battleship", "mastermind", "fate_roulette", "ludo", "liars_bar", "old_maid", "custom_board"].includes(type)) {
         if (game.winner === "human") { tier = "victory"; headline = "精彩绝伦 · 赢得对局！"; }
-        else if (game.winner === "bot") { tier = "defeat"; headline = "Bot 险胜 · 下局翻盘"; }
+        else if (game.winner === "bot") { tier = "defeat"; headline = "花火险胜 · 下局翻盘"; }
         else { tier = "draw"; headline = "势均力敌 · 平局"; }
       } else if (type === "truth_or_dare") {
         tier = "victory";
@@ -864,7 +864,7 @@
             ctx.fillText(v ? String(v) : "0", dx + 28, cy + 2);
           });
         };
-        drawDiceRow(bDice, boxY + 140, `Bot 最终余骰 (${game.bot_dice_count ?? bDice.length})`);
+        drawDiceRow(bDice, boxY + 140, `花火最终余骰 (${game.bot_dice_count ?? bDice.length})`);
         drawDiceRow(hDice, boxY + 296, `你的最终余骰 (${game.human_dice_count ?? hDice.length})`);
       } else if (type === "blackjack") {
         const own = game.hands?.[String(room.visitor_number)] || Object.values(game.hands || {})[0];
@@ -886,7 +886,7 @@
             ctx.fillText(`${c.rank}${c.suit}`, cx + 30, cy + 4);
           });
         };
-        drawCardStrip(game.dealer_cards, boxY + 135, `庄家 Bot · ${game.dealer_total ?? "?"} 点`);
+        drawCardStrip(game.dealer_cards, boxY + 135, `庄家花火 · ${game.dealer_total ?? "?"} 点`);
         drawCardStrip(own?.cards, boxY + 298, `你的手牌 · ${own?.value ?? "?"} 点`);
       } else if (type === "pig_dice") {
         ctx.fillStyle = textMuted;
@@ -904,7 +904,7 @@
         ctx.fillStyle = textMuted;
         ctx.font = '700 20px "PingFang SC", sans-serif';
         ctx.fillText("玩家得分", boxX + boxW * 0.3, boxY + 286);
-        ctx.fillText("Bot 得分", boxX + boxW * 0.7, boxY + 286);
+        ctx.fillText("花火得分", boxX + boxW * 0.7, boxY + 286);
       } else if (type === "fate_roulette") {
         // Revolving chamber emblem + HP standoff
         const cx = boxX + boxW / 2;
@@ -927,7 +927,7 @@
         ctx.font = '800 32px "JetBrains Mono", monospace';
         ctx.fillText(`你的生命 ${game.human_hp ?? 0}/${game.max_hp ?? 4}`, boxX + boxW * 0.28, boxY + 345);
         ctx.fillStyle = "#f06a60";
-        ctx.fillText(`Bot 生命 ${game.bot_hp ?? 0}/${game.max_hp ?? 4}`, boxX + boxW * 0.72, boxY + 345);
+        ctx.fillText(`花火生命 ${game.bot_hp ?? 0}/${game.max_hp ?? 4}`, boxX + boxW * 0.72, boxY + 345);
       } else if (type === "liars_bar") {
         // Gilded saloon target rank medallion + 6-chamber survival tallies
         const cx = boxX + boxW / 2;
@@ -944,7 +944,7 @@
         ctx.fillText(String(game.target_rank || "Q"), cx, cy + 4);
         ctx.fillStyle = textMain;
         ctx.font = '700 24px "PingFang SC", "Microsoft YaHei", sans-serif';
-        ctx.fillText(`命运转轮 · 你 ${game.human_triggers ?? 0}/6  vs  Bot ${game.bot_triggers ?? 0}/6`, cx, boxY + 320);
+        ctx.fillText(`命运转轮 · 你 ${game.human_triggers ?? 0}/6  vs  花火 ${game.bot_triggers ?? 0}/6`, cx, boxY + 320);
         ctx.fillStyle = textMuted;
         ctx.font = '600 20px "PingFang SC", sans-serif';
         ctx.fillText(`共激战 ${game.round_number || 1} 轮 · 桌面牌堆 ${game.pile_count || 0} 张`, cx, boxY + 365);
@@ -975,7 +975,7 @@
         ctx.fill();
         ctx.fillStyle = textMain;
         ctx.font = '700 24px "PingFang SC", "Microsoft YaHei", sans-serif';
-        ctx.fillText(`最终落点：你 第 ${Number(game.human_pos || 0) + 1} 格 · Bot 第 ${Number(game.bot_pos || 0) + 1} 格（共 ${size} 格）`, boxX + boxW / 2, boxY + 305);
+        ctx.fillText(`最终落点：你 第 ${Number(game.human_pos || 0) + 1} 格 · 花火 第 ${Number(game.bot_pos || 0) + 1} 格（共 ${size} 格）`, boxX + boxW / 2, boxY + 305);
       } else if (type === "truth_or_dare") {
         const tierNames = { chill: "轻松破冰", fun: "趣味脑洞", sweet: "轻甜心动", custom: "专属自定义" };
         ctx.fillStyle = "#f472b6";
@@ -989,7 +989,7 @@
         ctx.fillStyle = textMuted;
         ctx.font = '700 20px "PingFang SC", sans-serif';
         ctx.fillText("你完成打卡", boxX + boxW * 0.3, boxY + 308);
-        ctx.fillText("Bot 完成打卡", boxX + boxW * 0.7, boxY + 308);
+        ctx.fillText("花火完成打卡", boxX + boxW * 0.7, boxY + 308);
         ctx.fillText(`共 ${game.round_number || 1} 轮 · 跳过 ${game.skipped || 0} 次`, boxX + boxW / 2, boxY + 372);
       } else if (type === "hanabi") {
         const suits = [
@@ -1172,7 +1172,7 @@
             }
           }
         };
-        const bName = host.botName ? host.botName() : "Bot";
+        const bName = host.botName ? host.botName() : "花火";
         drawWall(game.human, startX, `你的花窗 · ${game.human?.score ?? 0} 分`);
         drawWall(game.bot, startX + gridSz + gap, `${bName.slice(0, 6)} 花窗 · ${game.bot?.score ?? 0} 分`);
         ctx.fillStyle = textMuted;
@@ -1943,7 +1943,7 @@
         if (br) {
           ctx.fillStyle = "#f06a60";
           ctx.font = '700 19px "PingFang SC", sans-serif';
-          ctx.fillText(`Bot 同谱成绩：${br.score ?? 0} 分 (${br.grade || "A"})`, cx, boxY + 390);
+          ctx.fillText(`花火同谱成绩：${br.score ?? 0} 分 (${br.grade || "A"})`, cx, boxY + 390);
         }
       } else if (type === "spire_climb") {
         // 3-Act Spire Climb summary emblem
@@ -2268,7 +2268,7 @@
       const isV15Coop = V15_COOP_GAMES.includes(room.game_type);
       const isV15Multi = V15_MULTI_GAMES.includes(room.game_type);
       const isV15Duel = V15_DUEL_GAMES.includes(room.game_type);
-      const bName = host.botName ? host.botName() : (String(room?.bot_name || "").trim() || "Bot");
+      const bName = host.botName ? host.botName() : (String(room?.bot_name || "").trim() || "花火");
       const statsCols = isCoopV7
         ? [
           { k: "协作战绩", v: `${room.score?.human ?? 0} 胜 / ${room.score?.games ?? 1} 局` },

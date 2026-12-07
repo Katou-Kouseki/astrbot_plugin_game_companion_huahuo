@@ -729,7 +729,7 @@
       for (let i = 0; i < aiCount; i += 1) {
         const chip = el("span", "v13b-seat-chip is-ai");
         const botLbl = i === 0
-          ? `${host.botDisplayName?.() || host.botName?.() || "星澜"} · 伴游 AI`
+          ? `${host.botDisplayName?.() || host.botName?.() || "花火"} · 伴游 AI`
           : `星穹 AI #${i + 1}`;
         chip.append(el("span", "v13b-seat-avatar", "AI"), el("span", "", botLbl));
         seatsRow.append(chip);

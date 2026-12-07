@@ -323,19 +323,19 @@
         if (!game) {
           bidDisplay.textContent = "等待开局摇盅";
         } else if (cur) {
-          const who = cur.actor === "human" ? "你" : "Bot";
+          const who = cur.actor === "human" ? "你" : "花火";
           bidDisplay.textContent = `${who}叫：${cur.quantity} 个 ${cur.face} 点`;
         } else {
-          bidDisplay.textContent = game.turn === "human" ? "轮到你先手起叫" : "Bot 正在思考起叫…";
+          bidDisplay.textContent = game.turn === "human" ? "轮到你先手起叫" : "花火正在思考起叫…";
         }
-        document.getElementById("liarsTotalInfo").textContent = `场上剩余 ${totalDice} 颗骰子（你 ${humanCount} · Bot ${botCount}）`;
+        document.getElementById("liarsTotalInfo").textContent = `场上剩余 ${totalDice} 颗骰子（你 ${humanCount} · 花火 ${botCount}）`;
 
         // Reveal summary card
         const revCard = document.getElementById("liarsRevealCard");
         if (reveal) {
           revCard.hidden = false;
-          const challenger = reveal.challenger === "human" ? "你" : "Bot";
-          const loser = reveal.loser === "human" ? "你" : "Bot";
+          const challenger = reveal.challenger === "human" ? "你" : "花火";
+          const loser = reveal.loser === "human" ? "你" : "花火";
           document.getElementById("liarsRevealTitle").textContent = `${challenger}选择开盅！实际共有 ${reveal.actual_count} 个 ${reveal.bid?.face || "?"} 点`;
           document.getElementById("liarsRevealDetail").textContent = `原叫点 ${reveal.bid?.quantity || "?"} 个 ${reveal.bid?.face || "?"} 点（${reveal.wild_active ? "含 1 点万能" : "斋局不含万能"}）→ ${loser} 失掉 1 颗骰子。`;
         } else {
@@ -355,7 +355,7 @@
           hist.forEach((b) => {
             const chip = document.createElement("span");
             chip.className = `v4-chip-event ${b.actor || ""}`;
-            chip.textContent = `${b.actor === "human" ? "你" : "Bot"} ${b.quantity}×${b.face}`;
+            chip.textContent = `${b.actor === "human" ? "你" : "花火"} ${b.quantity}×${b.face}`;
             histEl.appendChild(chip);
           });
         }
@@ -1074,7 +1074,7 @@
       const remaining = Number(game?.attempts_remaining ?? maxAttempts);
 
       document.getElementById("mmAttemptsPill").textContent = game?.finished
-        ? (game.winner === "human" ? "破译成功" : game.winner === "bot" ? "Bot 胜出" : "已结束")
+        ? (game.winner === "human" ? "破译成功" : game.winner === "bot" ? "花火胜出" : "已结束")
         : `剩余 ${remaining} / ${maxAttempts} 次`;
       document.getElementById("mmRuleNote").textContent = `${allowDup ? "允许重复色" : "四色互不重复"} · ● 全对 ○ 仅色对`;
 
@@ -1114,7 +1114,7 @@
       const vaultSlots = document.getElementById("mmSecretSlots");
       vaultSlots.replaceChildren();
       const revealedSecret = Array.isArray(game?.bot_secret) && game.bot_secret.length === 4 ? game.bot_secret : null;
-      document.getElementById("mmVaultLabel").textContent = revealedSecret ? "密锁已揭晓" : "Bot 密锁密码";
+      document.getElementById("mmVaultLabel").textContent = revealedSecret ? "密锁已揭晓" : "花火密锁密码";
       for (let i = 0; i < 4; i += 1) {
         vaultSlots.appendChild(revealedSecret
           ? createPegButton(revealedSecret[i], { small: true })
@@ -1171,7 +1171,7 @@
       if (!bList.length) {
         const empty = document.createElement("p");
         empty.className = "tq-tag-empty";
-        empty.textContent = "Bot 将在每轮同步推理你的密码。";
+        empty.textContent = "花火将在每轮同步推理你的密码。";
         bRows.appendChild(empty);
       } else {
         bList.forEach((entry, i) => bRows.appendChild(renderMmRow(entry, i)));
@@ -1259,7 +1259,7 @@
       const qCount = Number(game?.question_count || 0);
       const maxQ = Number(game?.max_questions || 20);
       const heat = Math.max(0, Math.min(100, Number(game?.heat || 0)));
-      const bName = host.botName ? host.botName() : "Bot";
+      const bName = host.botName ? host.botName() : "花火";
 
       document.getElementById("tqCategoryTag").textContent = isPlayerHost
         ? `我来想词 · ${bName} 猜`

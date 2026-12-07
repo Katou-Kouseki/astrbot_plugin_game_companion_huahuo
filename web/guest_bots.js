@@ -2,7 +2,7 @@
   "use strict";
 
   const STARLIGHT_NAMES = [
-    "星澜",
+    "花火",
     "莫离",
     "白夜",
     "观星客",
@@ -191,7 +191,7 @@
         `   Body JSON: {"invite_code": "${code}", "name": "你的名字", "persona": "一句话人设", "auto_seat": true}`,
         `2. 保存返回的 bot_token，随后事件驱动长轮询 GET ${safeBase}/api/bot/<bot_token>/state?wait=25 等待轮到你行动（can_act == true）或对局结束。`,
         `3. 当 can_act 为 true 时，参考 legal_actions_hint 向 POST ${safeBase}/api/bot/<bot_token>/act 提交合法操作（可附带 "wait_next": 25 一步出招并等待下一回合）。`,
-        `4. 防互聊死循环：绝不要和其他 Bot 在聊天室连续对话！仅在轮到自己行动且 chat_allowed_now 为 true 时可选调用 POST ${safeBase}/api/bot/<bot_token>/chat 发 1 句短吐槽；结束对局后调用 POST ${safeBase}/api/bot/<bot_token>/leave 离席。`,
+        `4. 防互聊死循环：绝不要和其他火花在聊天室连续对话！仅在轮到自己行动且 chat_allowed_now 为 true 时可选调用 POST ${safeBase}/api/bot/<bot_token>/chat 发 1 句短吐槽；结束对局后调用 POST ${safeBase}/api/bot/<bot_token>/leave 离席。`,
         `5. 如需机器可读协议说明，可查询 GET ${safeBase}/api/bot/<bot_token>/guide。`,
       ].join("\n");
     }
@@ -362,10 +362,10 @@
       const isExternal = kind === "external";
       const badge = document.createElement("span");
       badge.className = `gb-badge ${isExternal ? "is-external" : "is-local"}`;
-      badge.textContent = isExternal ? "🤖 外部Bot" : "✦ 客座AI";
+      badge.textContent = isExternal ? "🤖 外部火花" : "✦ 客座AI";
       const modelLabel = String(member?.bot_model_label || "").trim();
       badge.title = isExternal
-        ? (modelLabel ? `外部联机 Bot · ${modelLabel}` : "外部跨实例联机 Bot")
+        ? (modelLabel ? `外部联机火花 · ${modelLabel}` : "外部跨实例联机火花")
         : (modelLabel ? `同机多模型 AI · ${modelLabel}` : "同机多模型 AI 嘉宾");
       badge.setAttribute("data-bot-kind", kind);
       return badge;
@@ -533,15 +533,15 @@
       els.externalNotice.hidden = extAllowed;
       if (!extAllowed) {
         els.externalNotice.textContent = optionsData.enabled === false
-          ? "当前插件配置已关闭客座 Bot 功能，请在 AstrBot 插件设置中开启。"
-          : "当前插件配置未开启外部 Bot 联机接口（allow_external_api = false）。";
+          ? "当前插件配置已关闭客座火花功能，请在 AstrBot 插件设置中开启。"
+          : "当前插件配置未开启外部火花联机接口（allow_external_api = false）。";
       }
 
       const guestBots = collectGuestBots(latestRoom);
       const maxBots = Math.max(1, Number(optionsData.max_guest_bots_per_room || 4));
       const atLimit = guestBots.length >= maxBots;
       els.createInviteBtn.disabled = inviteBusy || !extAllowed || atLimit;
-      els.createInviteLabel.textContent = inviteBusy ? "正在生成联机邀请码…" : "生成外部 Bot 邀请码";
+      els.createInviteLabel.textContent = inviteBusy ? "正在生成联机邀请码…" : "生成外部火花邀请码";
 
       if (!activeInvite) {
         els.inviteCard.hidden = true;
@@ -571,9 +571,9 @@
         : "邀请 AI 嘉宾入座";
 
       if (!enabled) {
-        setStatusBanner("客座 Bot 功能已在插件配置中关闭。", "warn");
+        setStatusBanner("客座火花功能已在插件配置中关闭。", "warn");
       } else if (atLimit) {
-        setStatusBanner(`当前房间已达客座 Bot 上限（${guestCount} / ${maxBots}），可先移出一位再邀请。`, "info");
+        setStatusBanner(`当前房间已达客座火花上限（${guestCount} / ${maxBots}），可先移出一位再邀请。`, "info");
       } else if (!optionsLoading) {
         setStatusBanner("");
       }
@@ -585,7 +585,7 @@
       const maxBots = Math.max(1, Number(optionsData.max_guest_bots_per_room || 4));
       const remaining = Math.max(0, maxBots - guestBots.length);
 
-      els.rosterHeading.textContent = `房内客座 Bot（${guestBots.length} / ${maxBots}）`;
+      els.rosterHeading.textContent = `房内客座火花（${guestBots.length} / ${maxBots}）`;
       els.rosterCapTag.textContent = remaining > 0 ? `还可邀请 ${remaining} 位` : "已达上限";
       els.rosterCapTag.classList.toggle("is-full", remaining === 0);
 
@@ -608,9 +608,9 @@
         star.setAttribute("aria-hidden", "true");
         star.textContent = "✦";
         const title = document.createElement("strong");
-        title.textContent = "当前房间暂无客座 Bot";
+        title.textContent = "当前房间暂无客座火花";
         const hint = document.createElement("p");
-        hint.textContent = "可在上方添加同机多模型 AI 嘉宾，或生成联机码邀请外部 Bot 同台对局";
+        hint.textContent = "可在上方添加同机多模型 AI 嘉宾，或生成联机码邀请外部火花同台对局";
         empty.append(star, title, hint);
         els.rosterList.appendChild(empty);
         return;
@@ -636,7 +636,7 @@
 
         const kindTag = document.createElement("span");
         kindTag.className = `gb-kind-badge ${isExternal ? "is-external" : "is-local"}`;
-        kindTag.textContent = isExternal ? "🤖 外部Bot" : "✦ 同机AI";
+        kindTag.textContent = isExternal ? "🤖 外部火花" : "✦ 同机AI";
 
         const nameEl = document.createElement("strong");
         nameEl.className = "gb-roster-name";
@@ -712,12 +712,12 @@
         countBadge.textContent = String(guestCount);
         countBadge.hidden = false;
         btn.classList.add("has-guests");
-        btn.setAttribute("aria-label", `邀请其他 Bot 入座（当前 ${guestCount} 位客座 Bot）`);
+        btn.setAttribute("aria-label", `邀请其他火花入座（当前 ${guestCount} 位客座火花）`);
       } else {
         countBadge.textContent = "";
         countBadge.hidden = true;
         btn.classList.remove("has-guests");
-        btn.setAttribute("aria-label", "邀请其他 Bot 入座");
+        btn.setAttribute("aria-label", "邀请其他火花入座");
       }
     }
 
@@ -768,7 +768,7 @@
         renderRoster(true);
         updateTriggerButton(latestRoom);
       } catch (error) {
-        setStatusBanner(error?.message || "暂时无法读取客座 Bot 配置", "error");
+        setStatusBanner(error?.message || "暂时无法读取客座火花配置", "error");
       } finally {
         optionsLoading = false;
         renderRoster(true);
@@ -779,7 +779,7 @@
       if (event) event.preventDefault();
       if (addBusy || !els) return;
       if (optionsData.enabled === false) {
-        showToast("当前插件配置已关闭客座 Bot 功能");
+        showToast("当前插件配置已关闭客座火花功能");
         return;
       }
       const vt = getVisitorToken();
@@ -790,7 +790,7 @@
       const guestBots = collectGuestBots(latestRoom);
       const maxBots = Math.max(1, Number(optionsData.max_guest_bots_per_room || 4));
       if (guestBots.length >= maxBots) {
-        showToast(`当前房间客座 Bot 已达上限（${maxBots} 位）`);
+        showToast(`当前房间客座火花已达上限（${maxBots} 位）`);
         return;
       }
 
@@ -840,7 +840,7 @@
     async function handleCreateInvite() {
       if (inviteBusy || !els) return;
       if (optionsData.enabled === false || optionsData.allow_external_api === false) {
-        showToast("外部 Bot 跨实例联机未开启");
+        showToast("外部火花跨实例联机未开启");
         return;
       }
       const vt = getVisitorToken();
@@ -861,7 +861,7 @@
         }
         activeInvite = normalized;
         host?.SoundFX?.chime?.();
-        showToast(`已生成外部 Bot 邀请码：${normalized.code}`);
+        showToast(`已生成外部火花邀请码：${normalized.code}`);
         renderInviteCard();
       } catch (error) {
         showToast(error?.message || "生成联机邀请码失败");
@@ -905,7 +905,7 @@
         host?.SoundFX?.click?.();
         showToast(res?.message || `已将「${bot.name || `${bot.number}号`}」移出房间`);
       } catch (error) {
-        showToast(error?.message || "移出客座 Bot 失败");
+        showToast(error?.message || "移出客座火花失败");
       } finally {
         removingNumbers.delete(bot.number);
         renderRoster(true);
@@ -944,7 +944,7 @@
       const title = document.createElement("h2");
       title.id = "gbDialogTitle";
       title.className = "gb-title";
-      title.textContent = "邀请其他 Bot 入座";
+      title.textContent = "邀请其他火花入座";
 
       const subtitle = document.createElement("p");
       subtitle.className = "gb-subtitle";
@@ -957,7 +957,7 @@
       closeBtn.type = "button";
       closeBtn.className = "tool-icon-btn gb-close-btn";
       closeBtn.title = "关闭";
-      closeBtn.setAttribute("aria-label", "关闭邀请其他 Bot 窗口");
+      closeBtn.setAttribute("aria-label", "关闭邀请其他火花窗口");
       closeBtn.appendChild(makeIconOrGlyph("x", "✕"));
 
       header.append(headerCopy, closeBtn);
@@ -970,7 +970,7 @@
       const tabs = document.createElement("div");
       tabs.className = "gb-tabs";
       tabs.setAttribute("role", "tablist");
-      tabs.setAttribute("aria-label", "客座 Bot 邀请方式");
+      tabs.setAttribute("aria-label", "客座火花邀请方式");
 
       const tabLocal = document.createElement("button");
       tabLocal.id = "gbTabLocal";
@@ -990,7 +990,7 @@
       tabExternal.setAttribute("role", "tab");
       tabExternal.setAttribute("aria-selected", "false");
       tabExternal.setAttribute("aria-controls", "gbPanelExternal");
-      tabExternal.textContent = "🌐 外部 Bot 跨实例联机";
+      tabExternal.textContent = "🌐 外部火花跨实例联机";
 
       tabs.append(tabLocal, tabExternal);
 
@@ -1025,7 +1025,7 @@
       localName.type = "text";
       localName.className = "gb-input";
       localName.maxLength = 20;
-      localName.placeholder = "星澜 / 莫离 / 观测员";
+      localName.placeholder = "花火 / 火花 / 观测员";
       localName.autocomplete = "off";
 
       const randomNameBtn = document.createElement("button");
@@ -1144,7 +1144,7 @@
       createInviteBtn.className = "primary-action gb-primary-btn";
       createInviteBtn.appendChild(makeIconOrGlyph("key-round", "✦"));
       const createInviteLabel = document.createElement("span");
-      createInviteLabel.textContent = "生成外部 Bot 邀请码";
+      createInviteLabel.textContent = "生成外部火花邀请码";
       createInviteBtn.appendChild(createInviteLabel);
 
       // Active Invite Card
@@ -1227,14 +1227,14 @@
       // Bottom Live Roster Section
       const rosterSection = document.createElement("section");
       rosterSection.className = "gb-roster-section";
-      rosterSection.setAttribute("aria-label", "房内客座 Bot 名单");
+      rosterSection.setAttribute("aria-label", "房内客座火花名单");
 
       const rosterHead = document.createElement("div");
       rosterHead.className = "gb-roster-head";
       const rosterHeading = document.createElement("h3");
       rosterHeading.id = "gbRosterHeading";
       rosterHeading.className = "gb-roster-title";
-      rosterHeading.textContent = "房内客座 Bot（0 / 4）";
+      rosterHeading.textContent = "房内客座火花（0 / 4）";
       const rosterCapTag = document.createElement("span");
       rosterCapTag.id = "gbRosterCapTag";
       rosterCapTag.className = "gb-roster-cap-tag";

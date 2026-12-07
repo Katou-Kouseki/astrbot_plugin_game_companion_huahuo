@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.11"
+    assert metadata["version"] == "0.7.12"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2722,6 +2722,27 @@ def test_optional_starlight_skin_toggle() -> None:
     assert 'id="starlightLayerRoot"' in html
     assert 'id="starlightSkyCanvas"' in html
     assert "window.StarlightSky?.syncRoom?.(room)" in js
+
+
+def test_bot_display_names_use_huahuo() -> None:
+    """补位、客座与房间文案统一使用花火，不再出现星澜或裸 Bot 昵称。"""
+    models = (ROOT / "models.py").read_text(encoding="utf-8")
+    bot_guest = (ROOT / "bot_guest.py").read_text(encoding="utf-8")
+    room_manager = (ROOT / "room_manager.py").read_text(encoding="utf-8")
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    guest = (ROOT / "web" / "guest_bots.js").read_text(encoding="utf-8")
+    sky = (ROOT / "web" / "starlight_sky.js").read_text(encoding="utf-8")
+
+    assert 'bot_name: str = "花火"' in models
+    assert 'default: str = "花火"' in bot_guest
+    assert '_PARTY_AI_NAMES: tuple[str, ...] = (\n    "花火",' in room_manager
+    assert 'function botDisplayName() { return "花火"; }' in app
+    for text in (guest, sky, room_manager):
+        assert "星澜" not in text
+    assert ">Bot<" not in html
+    assert "射向花火" in html
+    assert "客座火花" in guest
 
 
 def test_upstream_new_games_frontend_and_backend_wiring() -> None:

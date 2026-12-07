@@ -179,7 +179,7 @@ def sanitize_bot_text(text: Any, *, max_len: int = 300) -> str:
     return cleaned[: max(1, int(max_len))]
 
 
-def sanitize_bot_name(name: Any, *, default: str = "星澜") -> str:
+def sanitize_bot_name(name: Any, *, default: str = "花火") -> str:
     """Sanitize a guest bot nickname to safe printable characters."""
     cleaned = sanitize_bot_text(name, max_len=24)
     return cleaned or default
@@ -4099,7 +4099,7 @@ def build_bot_state_payload(
     elif your_number is not None:
         your_name = f"{your_number}号"
     else:
-        your_name = "客座Bot"
+        your_name = "客座火花"
 
     limit = max(1, min(int(recent_messages_limit), 50))
     raw_messages = snap.get("messages")

@@ -475,7 +475,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "game_type": "tictactoe",
         "label": "井字棋",
-        "description": "3×3 棋盘，由 Bot 人格决定三档棋力。",
+        "description": "3×3 棋盘，由花火人格决定三档棋力。",
         "fields": (),
     },
     {
@@ -487,7 +487,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "game_type": "turtle_soup",
         "label": "海龟汤",
-        "description": "支持 Bot 出题、玩家出题和多人轮流参与。",
+        "description": "支持花火出题、玩家出题和多人轮流参与。",
         "fields": (
             {
                 "key": "max_hints",
@@ -584,7 +584,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "game_type": "pig_dice",
         "label": "贪心骰子",
-        "description": "继续冒险或及时收手，由 Bot 人格决定风险倾向。",
+        "description": "继续冒险或及时收手，由花火人格决定风险倾向。",
         "fields": (
             {
                 "key": "target_score",
@@ -602,7 +602,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "game_type": "draw_guess",
         "label": "你画我猜",
-        "description": "用户作画，Bot 使用视觉模型猜图。",
+        "description": "用户作画，花火使用视觉模型猜图。",
         "fields": (
             {
                 "key": "vision_provider_id",
@@ -627,20 +627,20 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
             {
                 "key": "max_guesses",
                 "config_key": "draw_guess.max_guesses",
-                "label": "Bot 最大猜测次数",
+                "label": "花火最大猜测次数",
                 "type": "int",
                 "default": 5,
                 "minimum": 1,
                 "maximum": 10,
                 "unit": "次",
-                "hint": "每次点击让 Bot 猜都会消耗一次。",
+                "hint": "每次点击让花火猜都会消耗一次。",
             },
         ),
     },
     {
         "game_type": "blackjack",
         "label": "二十一点",
-        "description": "用户当闲家、Bot 当庄家比点数；支持 1-6 位玩家各自对庄。",
+        "description": "用户当闲家、花火当庄家比点数；支持 1-6 位玩家各自对庄。",
         "fields": (
             {
                 "key": "max_players",
@@ -651,7 +651,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
                 "minimum": 1,
                 "maximum": 6,
                 "unit": "人",
-                "hint": "默认 1 人，即用户单独和 Bot 庄家对局。",
+                "hint": "默认 1 人，即用户单独和花火庄家对局。",
             },
         ),
     },
@@ -786,7 +786,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
                 "label": "开启 AI 玩家自动补位（可作为人数不足的后备玩法）",
                 "type": "bool",
                 "default": True,
-                "hint": "开启后，如果人数少于最低开局人数，Bot 会自动以 AI 玩家身份补位。AI 玩家会自动发言描述和投票。",
+                "hint": "开启后，如果人数少于最低开局人数，花火会自动以 AI 玩家身份补位。AI 玩家会自动发言描述和投票。",
             },
             {
                 "key": "ai_fill_min_players",
@@ -816,7 +816,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "game_type": "battleship",
         "label": "海战棋",
-        "description": "8×8 双雷达海战推理，含手动/随机布阵与热力图追击 Bot。",
+        "description": "8×8 双雷达海战推理，含手动/随机布阵与热力图追击花火。",
         "fields": (),
     },
     {
@@ -876,7 +876,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "game_type": "bomb_defusal",
         "label": "双人拆弹",
-        "description": "1v1 不对称拆弹协作：玩家操作实景面板，Bot 查核 100% 确定性拆弹手册口述指引。",
+        "description": "1v1 不对称拆弹协作：玩家操作实景面板，花火查核 100% 确定性拆弹手册口述指引。",
         "fields": (),
     },
     {
@@ -888,7 +888,7 @@ GAME_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "game_type": "coop_minesweeper",
         "label": "协力扫雷",
-        "description": "1v1 合作逻辑扫雷，支持共享 3 面护盾与零作弊约束推理 Bot 协防。",
+        "description": "1v1 合作逻辑扫雷，支持共享 3 面护盾与零作弊约束推理花火协防。",
         "fields": (),
     },
     {
@@ -2149,7 +2149,7 @@ def _uc_speech_is_repeat(
 @register(
     PLUGIN_NAME,
     "Katou-Kouseki",
-    "让 Bot 与用户通过可视化房间自然地一起玩游戏。",
+    "让花火与用户通过可视化房间自然地一起玩游戏。",
     PLUGIN_VERSION,
 )
 class GameCompanionPlugin(Star):
@@ -3127,7 +3127,7 @@ class GameCompanionPlugin(Star):
         """
         _ = event, kwargs
         return self._json_error(
-            "游戏内操作已移至 WebUI，请打开当前房间后在 Bot 对话栏中操作"
+            "游戏内操作已移至 WebUI，请打开当前房间后在花火对话栏中操作"
         )
 
     @filter.llm_tool(name="game_companion_turtle_soup")
@@ -3340,12 +3340,12 @@ class GameCompanionPlugin(Star):
             "othello": "8×8 棋盘，夹住对方棋子即可翻转；双方无合法步时棋子较多者获胜",
             "turtle_soup": "通过是非提问还原汤底",
             "pig_dice": f"继续掷或收手，先到 {self.manager.pig_dice_target_score} 分获胜",
-            "draw_guess": "用户在网页作画，Bot 通过视觉模型猜词",
-            "blackjack": "玩家对 Bot 庄家比点数，可 1-6 人各自对庄",
+            "draw_guess": "用户在网页作画，花火通过视觉模型猜词",
+            "blackjack": "玩家对花火庄家比点数，可 1-6 人各自对庄",
             "undercover": "多人社交推理，按轮次发言描述→投票淘汰找卧底",
             "connect4": "6×7 重力落子棋盘，连成四子获胜，支持悔棋与终局复盘。",
             "liars_dice": "1v1 心理博弈摇骰叫点与开盅质疑，零常规模型 Token 消耗。",
-            "battleship": "8×8 双雷达海战推理，含手动/随机布阵与热力图追击 Bot。",
+            "battleship": "8×8 双雷达海战推理，含手动/随机布阵与热力图追击花火。",
             "mastermind": "6 色 4 孔逻辑破译密码，支持单人破译与 1v1 互破竞速。",
             "twenty_questions": "1v1 默契猜心；内置 72 题库零 Token 开局，支持双向出题。",
             "fate_roulette": "1v1 概率博弈与 5 种战术道具轮盘对决，零常规模型 Token 消耗。",
@@ -3355,9 +3355,9 @@ class GameCompanionPlugin(Star):
             "custom_board": "28 格互动棋盘，内置温馨日常与纯空白模板，支持逐格 DIY 与 JSON 导入…",
             "truth_or_dare": "三档健康题库（轻松破冰/趣味脑洞/轻甜心动）+ 本地纯自定义卡组。",
             "hanabi": "1v1 双人合作信息不对称卡牌，只能看见搭档手牌，默契燃放 5 色烟花至 25 分。",
-            "bomb_defusal": "1v1 不对称拆弹协作：玩家操作实景面板，Bot 查核 100% 确定性拆弹手册…",
+            "bomb_defusal": "1v1 不对称拆弹协作：玩家操作实景面板，花火查核 100% 确定性拆弹手册…",
             "boss_raid": "1v1 合作 Roguelike 卡牌共斗，与搭档携手攻克 3 层秘境首领并发动…",
-            "coop_minesweeper": "1v1 合作逻辑扫雷，支持共享 3 面护盾与零作弊约束推理 Bot 协防。",
+            "coop_minesweeper": "1v1 合作逻辑扫雷，支持共享 3 面护盾与零作弊约束推理花火协防。",
             "codenames_duet": "1v1 合作词海默契猜词，交替给暗号找齐全部绿色特工，避开黑牌杀手。",
             "the_mind": "1v1 纯默契非言语数字同步出牌，不报具体数字，用直觉信号与飞镖共闯关卡。",
             "laser_chess": "8×10 光学激光折射棋：布阵并旋转单面/双面晶镜，每回合发射激光折射奇袭敌方核心。",
@@ -3425,7 +3425,7 @@ class GameCompanionPlugin(Star):
             f"群聊：{capacity(group_count, self.manager.max_group_rooms, self.group_rooms_enabled)}",
             f"私聊：{capacity(private_count, self.manager.max_private_rooms, self.private_rooms_enabled)}",
             "",
-            "直接用自然语言告诉 Bot 想玩哪个已开放游戏即可。",
+            "直接用自然语言告诉花火想玩哪个已开放游戏即可。",
         ]
         yield event.plain_result("\n".join(lines))
 
@@ -4148,7 +4148,7 @@ class GameCompanionPlugin(Star):
             "setup": "等待开始",
             "active": "进行中",
             "finished": "本局已结束，房间仍开放",
-            "rematch_pending": "等待 Bot 决定是否再来一局",
+            "rematch_pending": "等待花火决定是否再来一局",
             "paused": "已暂停",
             "closed": "已关闭",
         }.get(room.status, room.status)
@@ -5750,7 +5750,7 @@ class GameCompanionPlugin(Star):
             await self.manager.cancel_twenty_questions_processing(room, game, str(exc))
             if isinstance(exc, (ValueError, RuntimeError, PermissionError, OSError)):
                 raise
-            raise RuntimeError("Bot 暂时无法判断这个问题，请稍后重试") from exc
+            raise RuntimeError("花火暂时无法判断这个问题，请稍后重试") from exc
 
     async def submit_twenty_questions_verdict(
         self,
@@ -5798,7 +5798,7 @@ class GameCompanionPlugin(Star):
             await self.manager.cancel_twenty_questions_processing(room, game, str(exc))
             if isinstance(exc, (ValueError, RuntimeError, PermissionError, OSError)):
                 raise
-            raise RuntimeError("Bot 暂时无法继续提问，请稍后重试") from exc
+            raise RuntimeError("花火暂时无法继续提问，请稍后重试") from exc
 
     async def submit_bomb_defusal_action(
         self,
@@ -7596,7 +7596,7 @@ class GameCompanionPlugin(Star):
         )
         try:
             if game.mode != "player_host":
-                raise ValueError("当前不是玩家出题、Bot 猜的玩法")
+                raise ValueError("当前不是玩家出题、花火猜的玩法")
             system_prompt, prompt = reverse_turn_prompt(
                 player_text=player_text,
                 public_history=reverse_public_history(game.entries),
@@ -8401,9 +8401,9 @@ class GameCompanionPlugin(Star):
                         f"Bot 胜 {score.bot_wins} 局，平局 {score.draws} 局）"
                     )
         summary = (
-            "Bot 与用户完成了游戏：" + "；".join(summaries) + "。"
+            "花火与用户完成了游戏：" + "；".join(summaries) + "。"
             if summaries
-            else "用户在花火陪你玩房间中与 Bot 和其他房间成员进行了交流。"
+            else "用户在花火陪你玩房间中与火花和其他房间成员进行了交流。"
         )
         metadata = {
             "games": {

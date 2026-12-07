@@ -510,7 +510,7 @@ def render_game_menu_card(
     ver_tag = f"v{version}  ·  " if version else ""
     draw.text(
         (title_x, 76),
-        f"{ver_tag}已开放 {enabled_total} / {total_games} 款内置游戏  ·  直接告诉 Bot「我想玩 XXX」即可建房",
+        f"{ver_tag}已开放 {enabled_total} / {total_games} 款内置游戏  ·  直接告诉花火「我想玩 XXX」即可建房",
         font=f_sub,
         fill=TEXT_SECONDARY,
     )
@@ -874,7 +874,7 @@ def render_rooms_status_card(
             font=f_room_title,
             fill=TEXT_PRIMARY,
         )
-        empty_sub = "直接告诉 Bot「我想玩狼人杀 / 五子棋 / 星辉弹珠」即可立刻创建房间！"
+        empty_sub = "直接告诉花火「我想玩狼人杀 / 五子棋 / 星辉弹珠」即可立刻创建房间！"
         es_w = _text_width(draw, empty_sub, f_sub)
         draw.text(
             ((width - es_w) / 2, cur_y + 82),

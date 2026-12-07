@@ -563,7 +563,7 @@
           av.textContent = "AI";
           const lbl = document.createElement("span");
           lbl.textContent = i === 0
-            ? `${(host.botDisplayName?.() || host.botName?.() || "星澜")} · 伴游 AI`
+            ? `${(host.botDisplayName?.() || host.botName?.() || "花火")} · 伴游 AI`
             : `派对 AI #${i + 1}`;
           chip.append(av, lbl);
           seatsEl.appendChild(chip);

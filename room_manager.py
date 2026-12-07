@@ -453,7 +453,7 @@ MULTIPLAYER_LOBBY_PLAYER_BOUNDS: dict[GameType, tuple[int, int, int]] = {
 }
 
 _PARTY_AI_NAMES: tuple[str, ...] = (
-    "星澜",
+    "花火",
     "墨羽",
     "琉璃",
     "寒霜",
@@ -3034,12 +3034,12 @@ class RoomManager:
             if isinstance(room.game, TurtleSoupGame):
                 room.add_message(
                     "system",
-                    "Bot 正在准备一道新的海龟汤。"
+                    "花火正在准备一道新的海龟汤。"
                     if room.game.mode == "bot_host"
                     else "玩家出题模式开始，请当前玩家提供第一条公开线索。",
                 )
             elif isinstance(room.game, PigDiceGame):
-                first = "玩家" if room.game.turn == "human" else "Bot"
+                first = "玩家" if room.game.turn == "human" else "花火"
                 room.add_message(
                     "system", f"新一局贪心骰子开始，由{first}先掷，目标 50 分。"
                 )
@@ -3047,12 +3047,12 @@ class RoomManager:
                 room.add_message(
                     "system",
                     f"你画我猜开始。玩家有 {room.game.duration_seconds} 秒作画，"
-                    f"可让 Bot 猜 {room.game.max_guesses} 次。",
+                    f"可让花火猜 {room.game.max_guesses} 次。",
                 )
             elif isinstance(room.game, BlackjackGame):
                 room.add_message(
                     "system",
-                    "新一局二十一点开始，Bot 是庄家。轮到当前玩家要牌或停牌。",
+                    "新一局二十一点开始，花火是庄家。轮到当前玩家要牌或停牌。",
                 )
             elif isinstance(room.game, UndercoverGame):
                 counts = room.game.camp_counts()
@@ -3114,7 +3114,7 @@ class RoomManager:
                 else:
                     room.add_message(
                         "system",
-                        f"新对局开始，玩家执{side_label}，Bot 使用{self._difficulty_label(room.difficulty)}棋力。",
+                        f"新对局开始，玩家执{side_label}，花火使用{self._difficulty_label(room.difficulty)}棋力。",
                     )
         if isinstance(room.game, TurtleSoupGame) and room.game.mode == "bot_host":
             await self._emit("soup_generation_requested", room, {})
@@ -3425,7 +3425,7 @@ class RoomManager:
                 raise ValueError("当前没有正在进行的贪心骰子")
             game = room.game
             if game.turn != "human":
-                raise ValueError("现在是 Bot 的回合")
+                raise ValueError("现在是花火的回合")
             if normalized == "roll":
                 game.roll("human")
             else:
@@ -3779,7 +3779,7 @@ class RoomManager:
             room.touch()
             room.add_message(
                 "system",
-                "上一局已结束。点「开始出题」由 Bot 出题，也可以点「我来出题」自己出。",
+                "上一局已结束。点「开始出题」由花火出题，也可以点「我来出题」自己出。",
             )
         await self._emit(
             "soup_round_prepared", room, {"visitor_token": visitor_token}
@@ -3927,24 +3927,24 @@ class RoomManager:
             room.status = "active"
             room.touch()
             if isinstance(room.game, TurtleSoupGame):
-                room.add_message("system", "Bot 正在准备一道全新的海龟汤。")
+                room.add_message("system", "花火正在准备一道全新的海龟汤。")
                 if room.game.mode == "player_host":
                     room.messages[-1]["content"] = (
                         "新一轮玩家出题开始，请当前玩家提供第一条公开线索。"
                     )
             elif isinstance(room.game, PigDiceGame):
-                first = "玩家" if room.game.turn == "human" else "Bot"
+                first = "玩家" if room.game.turn == "human" else "花火"
                 room.add_message(
                     "system", f"新一局贪心骰子开始，由{first}先掷，目标 50 分。"
                 )
             elif isinstance(room.game, DrawGuessGame):
                 room.add_message(
                     "system",
-                    f"新一轮你画我猜开始，可让 Bot 猜 {room.game.max_guesses} 次。",
+                    f"新一轮你画我猜开始，可让花火猜 {room.game.max_guesses} 次。",
                 )
             elif isinstance(room.game, BlackjackGame):
                 room.add_message(
-                    "system", "新一轮二十一点开始，Bot 是庄家，请当前玩家先行动。"
+                    "system", "新一轮二十一点开始，花火是庄家，请当前玩家先行动。"
                 )
             elif isinstance(room.game, UndercoverGame):
                 counts = room.game.camp_counts()
@@ -3963,7 +3963,7 @@ class RoomManager:
             else:
                 room.add_message(
                     "system",
-                    f"新对局开始，玩家继续执{side_label}，Bot 使用{self._difficulty_label(difficulty)}棋力。",
+                    f"新对局开始，玩家继续执{side_label}，花火使用{self._difficulty_label(difficulty)}棋力。",
                 )
             self._reset_turn_deadline(room)
         if generation_requested:
@@ -4142,7 +4142,7 @@ class RoomManager:
             else:
                 removed = room.game.undo_round()
             room.touch()
-            room.add_message("system", "Bot 同意了悔棋。")
+            room.add_message("system", "花火同意了悔棋。")
             return removed
 
     async def resign(self, room: GameRoom, *, visitor_token: str = "") -> None:
@@ -4677,7 +4677,7 @@ class RoomManager:
                 "system",
                 "海龟汤玩法已切换为"
                 + (
-                    "Bot 出题、玩家猜。" if mode == "bot_host" else "玩家出题、Bot 猜。"
+                    "花火出题、玩家猜。" if mode == "bot_host" else "玩家出题、花火猜。"
                 ),
             )
             self._reset_turn_deadline(room)
@@ -5339,7 +5339,7 @@ class RoomManager:
             if room.status != "active":
                 raise ValueError("当前不能申请提示")
             if game.mode != "bot_host":
-                raise ValueError("玩家出题模式不提供 Bot 预设提示")
+                raise ValueError("玩家出题模式不提供花火预设提示")
             # 计算稳定 uid 作限次键：web 端直接取访客，QQ 端经座位反查。
             player_uid = ""
             if source == "web" and visitor_token:
@@ -5788,7 +5788,7 @@ class RoomManager:
                 actor_qq=actor_qq,
             )
             if room.status != "active":
-                raise ValueError("当前不能判定 Bot 的猜测")
+                raise ValueError("当前不能判定花火的猜测")
             game.confirm_bot_guess(correct=True)
             room.touch()
         await self._finish_game(room)
@@ -9870,7 +9870,7 @@ class RoomManager:
         if kind == "external" and not self.allow_external_bot_api:
             raise PermissionError("外部 Bot 跨实例联机接口未开启")
         clean_name = sanitize_bot_name(
-            name, default="星澜" if kind == "local_guest" else "外部Bot"
+            name, default="花火" if kind == "local_guest" else "外部火花"
         )
         clean_provider_id = str(provider_id or "").strip()[:80]
         clean_persona = sanitize_bot_text(persona, max_len=240)
@@ -10253,17 +10253,17 @@ class RoomManager:
         decision = game.choose_bot_action()
         if decision.get("action") == "challenge":
             reveal = game.challenge("bot")
-            loser_label = "玩家" if reveal.get("loser") == "human" else "Bot"
+            loser_label = "玩家" if reveal.get("loser") == "human" else "花火"
             room.add_message(
                 "system",
-                f"Bot 质疑开盅！桌面共有 {reveal.get('actual_count')} 个匹配点数，{loser_label}减少 1 颗骰子。",
+                f"花火质疑开盅！桌面共有 {reveal.get('actual_count')} 个匹配点数，{loser_label}减少 1 颗骰子。",
             )
             return {"action": "challenge", "reveal": reveal}
         qty = int(decision["quantity"])
         face = int(decision["face"])
         bid = game.bid("bot", qty, face)
         zhai = "（斋局）" if not game.wild_active and game.ones_wild else ""
-        room.add_message("system", f"Bot 叫了 {qty} 个 {face}{zhai}。")
+        room.add_message("system", f"花火叫了 {qty} 个 {face}{zhai}。")
         return {"action": "bid", "bid": bid}
 
     async def player_liars_dice_action(
@@ -10297,7 +10297,7 @@ class RoomManager:
             elif normalized == "challenge":
                 reveal = game.challenge("human")
                 result["reveal"] = reveal
-                loser_label = "玩家" if reveal.get("loser") == "human" else "Bot"
+                loser_label = "玩家" if reveal.get("loser") == "human" else "花火"
                 room.add_message(
                     "system",
                     f"玩家开盅质疑！桌面共有 {reveal.get('actual_count')} 个匹配点数，{loser_label}减少 1 颗骰子。",
@@ -10371,14 +10371,14 @@ class RoomManager:
             human_shot = game.fire("human", int(row), int(col))
             if human_shot.get("sunk_ship"):
                 ship_name = str(human_shot["sunk_ship"].get("name") or "战舰")
-                room.add_message("system", f"命中并击沉了 Bot 的{ship_name}！")
+                room.add_message("system", f"命中并击沉了花火的{ship_name}！")
             bot_shot: dict[str, Any] | None = None
             if not game.finished and game.turn == "bot":
                 bot_row, bot_col = await asyncio.to_thread(game.choose_bot_shot)
                 bot_shot = game.fire("bot", bot_row, bot_col)
                 if bot_shot.get("sunk_ship"):
                     ship_name = str(bot_shot["sunk_ship"].get("name") or "战舰")
-                    room.add_message("system", f"Bot 击沉了我方{ship_name}！")
+                    room.add_message("system", f"花火击沉了我方{ship_name}！")
             room.touch()
             finished = game.finished
         payload: dict[str, Any] = {
@@ -10463,11 +10463,11 @@ class RoomManager:
                 raise ValueError("当前没有正在进行的 20 问")
             game = room.game
             if game.mode != "bot_host":
-                raise ValueError("当前是玩家想词模式，请使用下方判定按钮回答 Bot")
+                raise ValueError("当前是玩家想词模式，请使用下方判定按钮回答花火")
             if game.finished:
                 raise ValueError("本局 20 问已经结束")
             if game.processing:
-                raise ValueError("Bot 正在思考上一条提问")
+                raise ValueError("花火正在思考上一条提问")
             fast_entry = game.submit_fast_guess(cleaned)
             if fast_entry is not None:
                 room.touch()
@@ -10545,16 +10545,16 @@ class RoomManager:
         async with room.lock:
             visitor = self._visitor(room, visitor_token)
             if visitor.token != room.player_token:
-                raise PermissionError("只有玩家席可以回答 Bot 的提问")
+                raise PermissionError("只有玩家席可以回答花火的提问")
             if room.status != "active" or not isinstance(
                 room.game, TwentyQuestionsGame
             ):
                 raise ValueError("当前没有正在进行的 20 问")
             game = room.game
             if game.mode != "player_host":
-                raise ValueError("当前不是玩家想词、Bot 来猜模式")
+                raise ValueError("当前不是玩家想词、花火来猜模式")
             if game.processing:
-                raise ValueError("Bot 正在思考下一个问题")
+                raise ValueError("花火正在思考下一个问题")
             entry = game.record_player_verdict(verdict, note=note)
             room.touch()
             finished = game.finished
@@ -10610,7 +10610,7 @@ class RoomManager:
                 del room.twenty_questions_recent_answers[:-20]
                 room.add_message(
                     "system",
-                    f"20 问已切换为 Bot 想词（分类：{room.game.category}），开场线索：{room.game.starter_clue}",
+                    f"20 问已切换为花火想词（分类：{room.game.category}），开场线索：{room.game.starter_clue}",
                 )
             else:
                 opening = default_opening_question()
@@ -10666,7 +10666,7 @@ class RoomManager:
                     "自己"
                     if event.get("target") == "self"
                     or event.get("target_actor") == "human"
-                    else "Bot"
+                    else "花火"
                 )
                 dmg = int(event.get("damage") or 0)
                 room.add_message(
@@ -10686,9 +10686,9 @@ class RoomManager:
                     b_ejected = b_ev.get("ejected_shell") or b_ev.get("ejected")
                     if b_ev.get("item") == "ejector" and b_ejected:
                         s_zh = "实弹" if b_ejected == "live" else "空弹"
-                        room.add_message("system", f"Bot 使用了退膛器，弹出一发{s_zh}。")
+                        room.add_message("system", f"花火使用了退膛器，弹出一发{s_zh}。")
                     else:
-                        room.add_message("system", f"Bot 使用了{b_name}。")
+                        room.add_message("system", f"花火使用了{b_name}。")
                 else:
                     b_ev = game.shoot("bot", str(decision.get("target") or "opponent"))
                     bot_events.append(b_ev)
@@ -10702,7 +10702,7 @@ class RoomManager:
                     dmg = int(b_ev.get("damage") or 0)
                     room.add_message(
                         "system",
-                        f"Bot 朝{t_zh}扣动扳机：{s_zh}"
+                        f"花火朝{t_zh}扣动扳机：{s_zh}"
                         + (f"（造成 {dmg} 点伤害）！" if dmg else "。"),
                     )
             room.touch()
@@ -10745,7 +10745,7 @@ class RoomManager:
                     raise ValueError("移动飞机需要提供 plane_index")
                 event = game.move_plane("human", int(plane_index))
                 if event.get("bumped"):
-                    room.add_message("system", "玩家撞落了 Bot 的飞机，将其送回停机坪！")
+                    room.add_message("system", "玩家撞落了花火的飞机，将其送回停机坪！")
                 elif event.get("shortcut"):
                     room.add_message("system", "玩家触发飞跃捷径，一口气飞过 12 格！")
             bot_events: list[dict[str, Any]] = []
@@ -10762,9 +10762,9 @@ class RoomManager:
                     m_ev = game.move_plane("bot", idx)
                     bot_events.append(m_ev)
                     if m_ev.get("bumped"):
-                        room.add_message("system", "Bot 撞落了你的飞机，送回停机坪！")
+                        room.add_message("system", "花火撞落了你的飞机，送回停机坪！")
                     elif m_ev.get("shortcut"):
-                        room.add_message("system", "Bot 触发了飞跃捷径！")
+                        room.add_message("system", "花火触发了飞跃捷径！")
             room.touch()
             finished = game.finished
         payload: dict[str, Any] = {"event": event, "bot_events": bot_events}
@@ -10782,18 +10782,18 @@ class RoomManager:
         decision = game.choose_bot_action()
         if decision.get("action") == "call_liar":
             reveal = game.call_liar("bot")
-            loser_zh = "玩家" if reveal.get("loser") == "human" else "Bot"
+            loser_zh = "玩家" if reveal.get("loser") == "human" else "花火"
             outcome_zh = "触发致命弹仓！" if reveal.get("lethal") else "惊险过关！"
             room.add_message(
                 "system",
-                f"Bot 喊了「骗子！」翻牌结果：{loser_zh}扣动命运轮盘——{outcome_zh}",
+                f"花火喊了「骗子！」翻牌结果：{loser_zh}扣动命运轮盘——{outcome_zh}",
             )
             return {"action": "call_liar", "reveal": reveal}
         indices = list(decision.get("card_indices") or [])
         play_ev = game.play_cards("bot", indices)
         room.add_message(
             "system",
-            f"Bot 暗出了 {play_ev.get('count')} 张牌，宣称都是 {play_ev.get('claimed_rank')}。",
+            f"花火暗出了 {play_ev.get('count')} 张牌，宣称都是 {play_ev.get('claimed_rank')}。",
         )
         return {"action": "play", "event": play_ev}
 
@@ -10827,7 +10827,7 @@ class RoomManager:
             elif normalized == "call_liar":
                 reveal = game.call_liar("human")
                 result["reveal"] = reveal
-                loser_zh = "玩家" if reveal.get("loser") == "human" else "Bot"
+                loser_zh = "玩家" if reveal.get("loser") == "human" else "花火"
                 outcome_zh = "触发致命弹仓！" if reveal.get("lethal") else "惊险过关！"
                 room.add_message(
                     "system",
@@ -11048,7 +11048,7 @@ class RoomManager:
             elif normalized == "choose_kind":
                 res = game.choose_kind(kind)
                 kind_zh = "真心话" if res.get("kind") == "truth" else "大冒险"
-                tgt_zh = "Bot" if res.get("target") == "bot" else "玩家"
+                tgt_zh = "花火" if res.get("target") == "bot" else "玩家"
                 room.add_message(
                     "system",
                     f"第 {res.get('round_number')} 轮 · {tgt_zh}抽到{kind_zh}：{res.get('card')}",
@@ -12335,7 +12335,7 @@ class RoomManager:
         desired = min(max(desired, min_p), max_p)
 
         if len(players) < desired:
-            first_ai_name = str(room.bot_name or "").strip()[:24] or "星澜"
+            first_ai_name = str(room.bot_name or "").strip()[:24] or "花火"
             ai_names = [first_ai_name] + [
                 name for name in _PARTY_AI_NAMES if name != first_ai_name
             ]
