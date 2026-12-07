@@ -2679,3 +2679,26 @@ def test_manager_labels_cover_all_games() -> None:
     for gt in game_types:
         assert f'["{gt}",' in manager, f"管理台 gameOptions 缺少 {gt}"
         assert f'{gt}: "' in manager or f'"{gt}":' in manager, f"管理台 GAME_LABELS 缺少 {gt}"
+
+
+def test_guest_bot_scaffolding_is_safe_but_inactive() -> None:
+    """客座 Bot 代码全量在仓库且不会因缺字段崩溃，但花火默认不启用。"""
+    from astrbot_plugin_game_companion_huahuo.models import Visitor
+    from astrbot_plugin_game_companion_huahuo.room_manager import RoomManager
+
+    v = Visitor(number=1)
+    assert v.is_bot_guest is False
+    assert v.bot_kind == ""
+    assert v.bot_provider_id == ""
+
+    m = RoomManager()
+    assert m.guest_bots_enabled is False
+    assert m.allow_external_bot_api is False
+    assert m.bot_registry is not None
+
+    # 三个客座模块文件都在仓库，但未接入主流程（无外部 API 路由 / 决策模型客户端）
+    root = ROOT
+    for name in ("bot_guest.py", "guest_bot_runner.py", "decision_client.py"):
+        assert (root / name).exists(), f"缺少模块 {name}"
+    main = (root / "main.py").read_text(encoding="utf-8")
+    assert "game_companion_join_remote" not in main

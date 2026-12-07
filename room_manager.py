@@ -13,7 +13,12 @@ from pathlib import Path
 from typing import Any, Literal
 
 from .blackjack import BlackjackGame
-from .bot_guest import BotGuestRegistry
+from .bot_guest import (
+    BotGuestRegistry,
+    BotKind,
+    sanitize_bot_name,
+    sanitize_bot_text,
+)
 from .draw_guess import DrawGuessGame
 from .gomoku import BLACK, EMPTY, WHITE, Difficulty, GomokuGame
 from .models import (

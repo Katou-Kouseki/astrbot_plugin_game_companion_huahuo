@@ -477,6 +477,13 @@ class Visitor:
     binding_expires_at: float = 0.0
     trusted_browser_enrollment_pending: bool = False
     last_chat_at: float = 0.0
+    # 客座 Bot 身份标记：花火默认不启用客座 Bot，字段保留仅为兼容已并入的
+    # room_manager 客座方法，避免误触时报 AttributeError。
+    is_bot_guest: bool = False
+    bot_kind: Literal["", "external", "local_guest"] = ""
+    bot_provider_id: str = ""
+    bot_persona: str = ""
+    bot_model_label: str = ""
 
     BINDING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
