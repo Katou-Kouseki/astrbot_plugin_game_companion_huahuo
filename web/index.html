@@ -166,33 +166,40 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark"><i id="brandIcon" data-lucide="grid-3x3"></i></span>
-        <div>
-          <span class="eyebrow">花火陪你玩</span>
-          <span id="slHeaderConstellation" class="sl-constellation-tag" hidden>星穹观星</span>
-          <h1 id="gameTitle">棋类游戏</h1>
+        <div class="brand-copy">
+          <div class="brand-eyebrow-row">
+            <span class="eyebrow">花火陪你玩</span>
+            <span id="slHeaderConstellation" class="sl-constellation-tag" hidden>星穹观星</span>
+          </div>
+          <div class="brand-title-row">
+            <h1 id="gameTitle">棋类游戏</h1>
+            <span id="gameTagline" class="game-tagline">星穹观星 · 花火伴游</span>
+          </div>
         </div>
       </div>
-      <div class="room-state">
-        <span id="connectionDot" class="connection-dot"></span>
-        <span id="roomStatus">正在进入房间</span>
-        <code id="roomId"></code>
-      </div>
-      <div class="top-actions" aria-label="玩法与外观工具">
-        <button id="guideButton" type="button" class="text-icon-btn" title="查看当前游戏玩法介绍与规则" aria-label="当前游戏玩法介绍">
-          <i data-lucide="book-open"></i><span>玩法</span>
-        </button>
-        <button id="replaySkyBtn" type="button" class="text-icon-btn" title="重播观星台开屏与当前游戏星座" aria-label="重播观星台开屏" hidden>
-          <i data-lucide="telescope"></i><span>观星</span>
-        </button>
-        <button id="perfToggle" type="button" class="icon-btn" title="切换精简模式（关闭光效与重动画）" aria-label="切换精简模式" aria-pressed="false">
-          <i id="perfToggleIcon" data-lucide="sparkles"></i>
-        </button>
-        <button id="themeToggle" type="button" class="icon-btn" title="切换古星图手卷浅色主题" aria-label="切换主题">
-          <i id="themeIcon" data-lucide="moon"></i>
-        </button>
-        <button id="appearanceBtn" type="button" class="icon-btn" title="外观设置（背景/模糊度/皮肤）" aria-label="外观设置">
-          <i data-lucide="palette"></i>
-        </button>
+      <div class="topbar-right">
+        <div class="room-state" aria-live="polite">
+          <span id="connectionDot" class="connection-dot" aria-hidden="true"></span>
+          <span id="roomStatus" class="room-status-text">正在进入房间</span>
+          <code id="roomId"></code>
+        </div>
+        <div class="top-actions topbar-tools" aria-label="玩法与外观工具">
+          <button id="guideButton" type="button" class="text-icon-btn tool-pill-btn" title="查看当前游戏玩法介绍与规则" aria-label="当前游戏玩法介绍">
+            <i data-lucide="book-open"></i><span>玩法</span>
+          </button>
+          <button id="replaySkyBtn" type="button" class="text-icon-btn tool-pill-btn" title="重播观星台开屏与当前游戏星座" aria-label="重播观星台开屏" hidden>
+            <i data-lucide="telescope"></i><span>观星</span>
+          </button>
+          <button id="perfToggle" type="button" class="icon-btn tool-icon-btn" title="切换精简模式（关闭光效与重动画）" aria-label="切换精简模式" aria-pressed="false">
+            <i id="perfToggleIcon" data-lucide="sparkles"></i>
+          </button>
+          <button id="themeToggle" type="button" class="icon-btn tool-icon-btn" title="切换古星图手卷浅色主题" aria-label="切换主题" aria-pressed="false">
+            <i id="themeIcon" data-lucide="moon"></i>
+          </button>
+          <button id="appearanceBtn" type="button" class="icon-btn tool-icon-btn" title="外观设置（背景/模糊度/皮肤）" aria-label="外观设置">
+            <i data-lucide="palette"></i>
+          </button>
+        </div>
       </div>
     </header>
 

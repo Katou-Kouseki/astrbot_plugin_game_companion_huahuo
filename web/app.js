@@ -637,6 +637,7 @@
   }
 
   let starlightCssEl = null;
+  let starlightCompatEl = null;
   let starlightScriptEl = null;
 
   function syncStarlight() {
@@ -666,12 +667,21 @@
     starlightCssEl.onerror = () => {
       // 单次加载失败不能把开关永久锁死，下次开关允许重试
       starlightCssEl?.remove();
+      starlightCompatEl?.remove();
       starlightScriptEl?.remove();
       starlightCssEl = null;
+      starlightCompatEl = null;
       starlightScriptEl = null;
       starlightAssetsLoaded = false;
     };
     document.head.appendChild(starlightCssEl);
+    // 花火旧变量与结构兼容层必须后加载，否则观星台只换到 --gc-*，
+    // game-panel / brand 仍按花火旧 CSS 渲染成白卡片和错位标题。
+    starlightCompatEl = document.createElement("link");
+    starlightCompatEl.id = "starlightCompatCss";
+    starlightCompatEl.rel = "stylesheet";
+    starlightCompatEl.href = "../../assets/starlight_compat.css";
+    document.head.appendChild(starlightCompatEl);
     starlightScriptEl = document.createElement("script");
     starlightScriptEl.id = "starlightSkyScript";
     starlightScriptEl.src = "../../assets/starlight_sky.js";
@@ -698,8 +708,10 @@
     if (replay) replay.hidden = true;
     window.StarlightSky?.setLite?.(true);
     starlightCssEl?.remove();
+    starlightCompatEl?.remove();
     starlightScriptEl?.remove();
     starlightCssEl = null;
+    starlightCompatEl = null;
     starlightScriptEl = null;
     starlightAssetsLoaded = false;
   }

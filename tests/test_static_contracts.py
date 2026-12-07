@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.13"
+    assert metadata["version"] == "0.7.14"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2718,10 +2718,32 @@ def test_starlight_skin_toggle() -> None:
     assert 'applySkin(readPreference(SKIN_KEY) !== "0")' in js
     assert 'document.body.classList.toggle("skin-starlight", !!enabled)' in js
     assert 'starlightCssEl.href = "../../assets/starlight.css";' in js
+    assert 'starlightCompatEl.href = "../../assets/starlight_compat.css";' in js
     assert 'starlightScriptEl.src = "../../assets/starlight_sky.js";' in js
     assert 'id="starlightLayerRoot"' in html
     assert 'id="starlightSkyCanvas"' in html
     assert "window.StarlightSky?.syncRoom?.(room)" in js
+
+
+def test_starlight_compat_covers_legacy_room_components() -> None:
+    """观星台开启后，花火旧组件变量与顶栏结构必须一并接入主题。"""
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "starlight_compat.css").read_text(encoding="utf-8")
+
+    for marker in ('class="brand-copy"', 'class="brand-eyebrow-row"', 'class="brand-title-row"'):
+        assert marker in html
+    assert 'class="topbar-right"' in html
+    assert 'class="top-actions topbar-tools"' in html
+    assert 'class="text-icon-btn tool-pill-btn"' in html
+    assert 'class="icon-btn tool-icon-btn"' in html
+
+    assert "body.skin-starlight {" in css
+    for old_var in ("--page-bg", "--surface", "--text", "--border", "--green", "--red"):
+        assert f"{old_var}: var(--gc-" in css
+    for panel in (".turn-panel", ".seat-panel", ".score-panel", ".people-panel"):
+        assert f"body.skin-starlight {panel}" in css
+    assert "body.skin-starlight .brand-mark" in css
+    assert "body.skin-starlight .topbar-right" in css
 
 
 def test_bot_display_names_use_huahuo() -> None:

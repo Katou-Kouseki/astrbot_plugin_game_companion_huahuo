@@ -1,0 +1,290 @@
+/* ==========================================================================
+   花火房间页 × 星光观星台兼容层
+   starlight.css 覆盖的是上游 v0.15 的 --gc-* 调色板；本地房间页仍保留花火
+   原有的 --page-bg / --surface / --text 组件变量。这里在皮肤开启时把旧变量
+   映射到观星台主题，并补齐顶栏、侧栏面板与常用控件的结构样式，确保「花火
+   经典」不受影响，观星台深色 / 古星图手卷浅色都能完整接管整个页面。
+   ========================================================================== */
+
+body.skin-starlight {
+  --page-bg: var(--gc-bg);
+  --page-bg-solid: var(--gc-bg);
+  --surface: var(--gc-surface);
+  --surface-solid: var(--gc-surface-strong);
+  --surface-alt: var(--gc-bg-elevated);
+  --text: var(--gc-text);
+  --text-strong: var(--gc-gold);
+  --muted: var(--gc-muted);
+  --border: var(--gc-border);
+  --border-strong: var(--gc-border-strong);
+  --green: var(--gc-accent);
+  --green-soft: var(--gc-accent-soft);
+  --red: var(--gc-danger);
+  --red-soft: var(--gc-danger-soft);
+  --gold: var(--gc-gold);
+  --gold-soft: var(--gc-gold-soft);
+  --warning: var(--gc-gold);
+  --warning-soft: var(--gc-gold-soft);
+  --overlay-bg: var(--gc-surface);
+  --chat-user-bg: var(--gc-btn-gradient);
+  --chat-user-text: #fff8e6;
+  --chat-other-bg: var(--gc-surface-soft);
+  --chat-other-text: var(--gc-text-secondary);
+  --chat-bot-bg: var(--gc-surface-soft);
+  --chat-bot-border: var(--gc-border);
+  --chat-bot-text: var(--gc-text);
+  --system-bg: var(--gc-surface-soft);
+  --system-text: var(--gc-muted);
+  --toast-bg: var(--gc-surface-strong);
+  --toast-text: var(--gc-text);
+  --card-shadow: var(--gc-shadow-card);
+  --panel-shadow: var(--gc-shadow-stage);
+}
+
+/* 顶栏：沿用上游 brand-copy 结构，避免星座标签把标题挤偏。 */
+body.skin-starlight .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 70px;
+  margin-bottom: 18px;
+  padding: 12px 18px 14px;
+  color: var(--gc-text);
+}
+
+body.skin-starlight .brand {
+  gap: 14px;
+  min-width: 0;
+}
+
+body.skin-starlight .brand-mark {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  color: #fff8e6;
+  box-shadow: 0 10px 22px var(--gc-accent-glow), inset 0 1px 0 rgba(255, 232, 188, .22);
+}
+
+body.skin-starlight .brand-copy { min-width: 0; }
+body.skin-starlight .brand-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+body.skin-starlight .brand-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body.skin-starlight .eyebrow {
+  color: var(--gc-accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .14em;
+}
+
+body.skin-starlight h1 {
+  color: var(--gc-gold);
+  font-family: var(--gc-font-serif);
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: .06em;
+}
+
+body.skin-starlight .game-tagline {
+  color: var(--gc-text-secondary);
+  font-size: 12px;
+  opacity: .85;
+}
+
+body.skin-starlight .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+body.skin-starlight .room-state {
+  min-height: 36px;
+  padding: 5px 8px 5px 12px;
+  border: 1px solid var(--gc-border);
+  border-radius: 3px;
+  background: var(--gc-surface-soft);
+  color: var(--gc-text-secondary);
+  font-size: 12.5px;
+}
+
+body.skin-starlight .room-status-text {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body.skin-starlight .room-state code {
+  color: var(--gc-gold);
+  font-family: var(--gc-font-mono);
+  font-weight: 700;
+}
+
+body.skin-starlight .top-actions {
+  gap: 6px;
+  margin-left: 0;
+}
+
+body.skin-starlight .tool-pill-btn,
+body.skin-starlight .tool-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--gc-text-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background 180ms var(--gc-ease), border-color 180ms var(--gc-ease), color 180ms var(--gc-ease);
+}
+
+body.skin-starlight .tool-pill-btn { padding: 5px 10px; }
+body.skin-starlight .tool-icon-btn { width: 36px; height: 36px; padding: 0; }
+
+body.skin-starlight .tool-pill-btn[aria-pressed="true"],
+body.skin-starlight .tool-icon-btn[aria-pressed="true"] {
+  color: var(--gc-accent-text);
+  border-color: var(--gc-gold-border);
+  background: var(--gc-gold-soft);
+}
+
+body.skin-starlight .tool-pill-btn svg,
+body.skin-starlight .tool-icon-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* game-panel：花火旧样式用 --surface，观星台下改为黄铜描边的实体面板。 */
+body.skin-starlight .game-panel { gap: 13px; }
+
+body.skin-starlight .turn-panel,
+body.skin-starlight .seat-panel,
+body.skin-starlight .score-panel,
+body.skin-starlight .people-panel,
+body.skin-starlight .panel {
+  border: 1px solid var(--gc-border);
+  border-radius: 3px;
+  background: var(--gc-surface);
+  color: var(--gc-text);
+  box-shadow: var(--gc-shadow-card);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.skin-starlight .turn-panel .label,
+body.skin-starlight .seat-panel .label,
+body.skin-starlight .section-head .label {
+  color: var(--gc-muted);
+  letter-spacing: .08em;
+}
+
+body.skin-starlight .turn-stone {
+  border-color: var(--sl-brass);
+  box-shadow: 0 2px 10px rgba(2, 5, 14, .5);
+}
+
+body.skin-starlight .board-stage {
+  border-color: var(--gc-border-strong);
+  border-radius: 3px;
+  box-shadow: var(--gc-shadow-stage);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 花火经典深色模式里有若干写死的绿/紫/金，观星台下统一换成主题色。 */
+body.skin-starlight .soup-mode button.is-active,
+body.skin-starlight .side-choice button.is-active,
+body.skin-starlight .mobile-tabs button.is-active,
+body.skin-starlight .soup-header .difficulty {
+  border-color: var(--gc-gold-border) !important;
+  background: var(--gc-gold-soft) !important;
+  color: var(--gc-gold) !important;
+}
+
+body.skin-starlight .difficulty-picker,
+body.skin-starlight .difficulty-picker button,
+body.skin-starlight .game-vote-idle select,
+body.skin-starlight .game-vote-actions button {
+  border-color: var(--gc-border);
+  background: var(--gc-surface);
+  color: var(--gc-text);
+}
+
+body.skin-starlight .difficulty-picker button.is-active,
+body.skin-starlight .game-vote-actions .vote-for.is-active {
+  border-color: var(--gc-accent);
+  background: var(--gc-accent-soft);
+  color: var(--gc-accent-text);
+}
+
+body.skin-starlight .game-vote-actions .vote-against.is-active {
+  border-color: var(--gc-danger);
+  background: var(--gc-danger-soft);
+  color: var(--gc-danger);
+}
+
+body.skin-starlight .soup-composer,
+body.skin-starlight .soup-entry.pending .response {
+  background: var(--gc-surface);
+  border-color: var(--gc-border);
+}
+
+body.skin-starlight .soup-solution {
+  border-left-color: var(--gc-gold);
+  background: var(--gc-gold-soft);
+  color: var(--gc-text);
+}
+
+body.skin-starlight .soup-composer-send {
+  background: var(--gc-btn-gradient);
+  color: #fff8e6;
+}
+
+body.skin-starlight .soup-kind-answer { background: var(--gc-violet-soft); color: var(--gc-violet); }
+body.skin-starlight .soup-qq-badge { background: var(--gc-info-soft); color: var(--gc-info); }
+body.skin-starlight .typing-indicator .dots b { background: var(--gc-accent); }
+body.skin-starlight .message.bot .message-content.typing-active::after { color: var(--gc-accent-text); }
+
+body.skin-starlight .primary-action,
+body.skin-starlight .chat-send {
+  background: var(--gc-btn-gradient);
+  color: #fff8e6;
+  border-color: var(--gc-border-strong);
+}
+
+/* 移动端：顶栏收紧但保留 brand 与按钮的基线对齐。 */
+@media (max-width: 860px) {
+  body.skin-starlight .topbar { min-height: 60px; padding: 10px 14px 14px; gap: 10px; }
+  body.skin-starlight .brand-mark { width: 38px; height: 38px; flex-basis: 38px; }
+  body.skin-starlight h1 { font-size: 19px; }
+  body.skin-starlight .tool-pill-btn span { display: inline; }
+}
+
+@media (max-width: 560px) {
+  body.skin-starlight .topbar { flex-wrap: wrap; }
+  body.skin-starlight .topbar-right { width: 100%; margin-left: 0; }
+  body.skin-starlight .room-state {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.skin-starlight .top-actions { flex-shrink: 0; }
+  body.skin-starlight .tool-pill-btn { padding: 5px 8px; }
+  body.skin-starlight .tool-pill-btn span { display: none; }
+  body.skin-starlight .tool-icon-btn,
+  body.skin-starlight .tool-pill-btn { width: 29px; height: 29px; min-height: 29px; }
+}
