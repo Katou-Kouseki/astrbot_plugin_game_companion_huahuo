@@ -2635,3 +2635,33 @@ def test_optional_starlight_skin_toggle() -> None:
     assert 'document.body.classList.toggle("skin-starlight", !!enabled)' in js
     assert 'css.href = "../../assets/starlight.css";' in js
     assert 'script.src = "../../assets/starlight_sky.js";' in js
+
+
+def test_upstream_new_games_frontend_and_backend_wiring() -> None:
+    """上游新玩法的前端舞台与后端开局补齐，且花火原有 10 款不受影响。"""
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    models = (ROOT / "models.py").read_text(encoding="utf-8")
+    rm = (ROOT / "room_manager.py").read_text(encoding="utf-8")
+
+    # 前端：11 个新游戏模块脚本 + 专属舞台节点
+    for script in (
+        "games_v4.js", "games_v5.js", "games_v7.js", "games_v9.js", "games_v10.js",
+        "games_v13_a.js", "games_v13_b.js", "games_v15_a.js", "games_v15_b.js",
+        "games_v15_c.js", "features_v4.js",
+    ):
+        assert f'src="../../assets/{script}"' in html, f"缺少脚本 {script}"
+    for stage_id in ("liarsDiceStage", "werewolfStage", "v13Stage", "v15Stage"):
+        assert f'id="{stage_id}"' in html, f"缺少舞台 {stage_id}"
+    assert "window.GameCompanionV15C?.createModule" in js
+    assert "v4Games?.renderLiarsDice?.()" in js
+    # 客座 Bot 与观星台默认不加载
+    assert 'src="../../assets/guest_bots.js"' not in html
+    assert 'href="../../assets/starlight.css"' not in html
+
+    # 后端：关键字段/方法/开局签名
+    assert "def set_game(self, instance: Any) -> None:" in models
+    assert "twenty_questions_recent_answers: list[str]" in models
+    assert "options: Mapping[str, Any] | None = None" in rm
+    for attr in ("werewolf_default_preset", "liars_dice_starting_dice", "bomb_defusal_time_limit_seconds"):
+        assert f"self.{attr}" in rm, f"缺少配置 {attr}"

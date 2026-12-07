@@ -696,6 +696,34 @@ class RoomManager:
         self.wavelength_target_score = 10
         self.micro_mystery_ai_interrogation = True
         self.party_defaults: dict[str, Any] = {}
+        # 上游新玩法默认配置（花火不暴露这些开关，全部取安全默认）
+        self.liars_dice_starting_dice = 5
+        self.liars_dice_ones_wild = True
+        self.twenty_questions_max_questions = 20
+        self.twenty_questions_max_hints = 2
+        self.twenty_questions_mode = "human_ask"
+        self.fate_roulette_starting_hp = 3
+        self.ludo_planes_per_side = 2
+        self.truth_or_dare_default_tier = "chill"
+        self.truth_or_dare_group_max_tier = "fun"
+        self.custom_board_allow_group_custom_edit = True
+        self.bomb_defusal_time_limit_seconds = 240
+        self.bomb_defusal_enable_nested = True
+        self.codenames_duet_max_turns = 9
+        self.the_mind_max_level = 6
+        self.peggle_default_board = ""
+        self.peggle_shots_per_side = 10
+        self.werewolf_default_preset = "6p_fast"
+        self.werewolf_ai_speech_mode = "llm"
+        self.undercover_ai_speech_mode = "llm"
+        self.uno_stack_draw = True
+        self.texas_holdem_starting_chips = 1000
+        self.texas_holdem_max_hands = 10
+        self.guest_bots_enabled = False
+        self.allow_external_bot_api = False
+        self.max_guest_bots_per_room = 4
+        self.allow_guest_bot_chat = True
+        self.local_guest_auto_chat_probability = 20
         self.rooms: dict[str, GameRoom] = {}
         # 后台执行的 AI 回合任务：开局/落子后先返回给浏览器，AI 想好了再推过去
         self._bot_tasks: set[asyncio.Task] = set()
@@ -2544,7 +2572,10 @@ class RoomManager:
         room.multiplayer.current_turn_index = 0
         return ""
 
-    async def start_game(self, room: GameRoom, visitor_token: str, side: str) -> None:
+    async def start_game(
+        self, room: GameRoom, visitor_token: str, side: str, *,
+        options: Mapping[str, Any] | None = None,
+    ) -> None:
         """Start a game after a seat has been assigned."""
         self.require_game_enabled(room.game_type)
         # 谁是卧底需要在开局前取词条，可能调用 LLM（最长数秒）。这里在进入
@@ -8586,7 +8617,19 @@ class RoomManager:
             return False
         if isinstance(
             room.game,
-            (TurtleSoupGame, DrawGuessGame, BlackjackGame, UndercoverGame),
+            (
+                TurtleSoupGame, DrawGuessGame, BlackjackGame, UndercoverGame,
+                # 上游并入的新玩法由各自的 AI 逻辑推进，不经过通用棋盘 bot 回合。
+                LiarsDiceGame, BattleshipGame, MastermindGame, TwentyQuestionsGame,
+                FateRouletteGame, LudoGame, LiarsBarGame, OldMaidGame,
+                CustomBoardGame, TruthOrDareGame, HanabiGame,
+                *COOP_V7_GAMES,
+                *SHOWSTOPPER_V9_GAME_CLASSES,
+                *PARTY_V10_GAME_CLASSES,
+                *V13_ALL_GAME_CLASSES,
+                *V15_DUEL_GAME_CLASSES,
+                *V15_MULTI_GAME_CLASSES,
+            ),
         ):
             return False
         # 两人对弈：只有坐在 AI 座位上的那一方才是「花火的回合」。

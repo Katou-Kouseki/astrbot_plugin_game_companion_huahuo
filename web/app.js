@@ -46,6 +46,40 @@
   let ucPrevMyOut = false;             // 上一帧本机是否已出局（用于触发出局提示）
   const ucRevealNodeCache = {};        // key `${gameUid}:${round}` -> {node, at}，让票数揭晓动画跨轮询存活
 
+  // ==== 上游 v0.15.0 新游戏模块（只追加，不改花火原有 10 款） ====
+  const V4_GAMES = ["liars_dice", "battleship", "mastermind", "twenty_questions"];
+  const V5_GAMES = ["fate_roulette", "ludo", "liars_bar", "old_maid", "custom_board", "truth_or_dare"];
+  const V7_COOP_GAMES = ["hanabi", "bomb_defusal", "boss_raid", "coop_minesweeper", "codenames_duet", "the_mind"];
+  const V9_GAMES = ["laser_chess", "azul", "chain_reaction", "tsuro", "peggle"];
+  const V10_GAMES = ["werewolf", "avalon", "uno", "draw_relay", "texas_holdem"];
+  const V13_GAMES_A = ["chess", "go", "hive", "game_2048", "doudizhu", "mahjong"];
+  const V13_GAMES_B = ["splendor", "love_letter", "da_vinci_code", "exploding_kittens", "wavelength", "micro_mystery"];
+  const V13_GAMES = [...V13_GAMES_A, ...V13_GAMES_B];
+  const V15_A_GAMES = ["starlight_auction", "mini_monopoly", "starlight_settlers", "auto_battler", "starlight_chase"];
+  const V15_B_GAMES = ["blokus", "carcassonne", "starlight_court", "mini_trpg"];
+  const V15_C_GAMES = ["planet_merge", "word_connections", "starlight_echo", "starlight_rhythm", "spire_climb"];
+  const V15_GAMES = [...V15_A_GAMES, ...V15_B_GAMES, ...V15_C_GAMES];
+  const NEW_GAMES = [
+    ...V4_GAMES, ...V5_GAMES, ...V7_COOP_GAMES, ...V9_GAMES,
+    ...V10_GAMES, ...V13_GAMES, ...V15_GAMES,
+  ];
+  // game_type -> 专属舞台 DOM id（谁是卧底用花火自己的舞台，不在此列）
+  const NEW_GAME_STAGES = {
+    liars_dice: "liarsDiceStage", battleship: "battleshipStage",
+    mastermind: "mastermindStage", twenty_questions: "twentyQStage",
+    fate_roulette: "fateRouletteStage", ludo: "ludoStage", liars_bar: "liarsBarStage",
+    old_maid: "oldMaidStage", custom_board: "customBoardStage", truth_or_dare: "truthOrDareStage",
+    hanabi: "hanabiStage", bomb_defusal: "bombDefusalStage", boss_raid: "bossRaidStage",
+    coop_minesweeper: "coopMinesweeperStage", codenames_duet: "codenamesDuetStage",
+    the_mind: "theMindStage", laser_chess: "laserChessStage", azul: "azulStage",
+    chain_reaction: "chainReactionStage", tsuro: "tsuroStage", peggle: "peggleStage",
+    werewolf: "werewolfStage", avalon: "avalonStage", uno: "unoStage",
+    draw_relay: "drawRelayStage", texas_holdem: "texasHoldemStage",
+  };
+  let v4Games = null, v5Games = null, v7Games = null, v9Games = null, v10Games = null;
+  let v13GamesA = null, v13GamesB = null, v15GamesA = null, v15GamesB = null, v15GamesC = null;
+  let v4Features = null;
+
   // 发言文字“逐字加速打出”：驱动所有在播的发言节点按“先慢后快”的进度曲线逐字展示。
   // 时间线每次轮询会重建 DOM，因此这里缓存节点并在重建时重新挂载，保证动画跨轮询连续。
   // 时间线自动跟随：仅在“贴底”（用户在看最新消息）时把滚动条钉在最底部；
@@ -854,6 +888,33 @@
       boardBgOpacity.addEventListener("change", () => saveBoardBackdrop());
     }
   }
+
+  // 上游模块需要的宿主工具：花火用不上的做轻量实现，保证模块可安全创建/渲染
+  function roundedRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+  function isLiteEffects() { return false; }
+  function currentServerSeconds() { return Date.now() / 1000; }
+  function startBoardAnimation() { /* 花火棋盘动画由原有逻辑驱动 */ }
+  function setButtonIcon(container, iconName, iconId = "") {
+    if (!container) return;
+    const node = document.createElement("i");
+    if (iconId) node.id = iconId;
+    node.setAttribute("data-lucide", iconName);
+    container.replaceChildren(node);
+    icons();
+  }
+  function botDisplayName() { return "花火"; }
+  function showMilestoneBanner() { /* 花火不启用上游里程碑横幅 */ }
+  function launchCelebration() { /* 花火沿用自己的结算动画 */ }
+  const SoundFX = new Proxy({}, { get: () => () => {} });
 
   function icons() {
     if (window.lucide?.createIcons) window.lucide.createIcons();
@@ -2140,6 +2201,19 @@
     blackjackStage.hidden = !blackjack;
     drawStage.hidden = !drawGuess;
     undercoverStage.hidden = !undercover;
+
+    // 上游新游戏：显示专属舞台，隐藏花火棋盘
+    const isNewGame = NEW_GAMES.includes(room.game_type);
+    for (const [gameType, stageId] of Object.entries(NEW_GAME_STAGES)) {
+      const el = document.getElementById(stageId);
+      if (el) el.hidden = room.game_type !== gameType;
+    }
+    const v13Stage = document.getElementById("v13Stage");
+    if (v13Stage) v13Stage.hidden = !V13_GAMES.includes(room.game_type);
+    const v15Stage = document.getElementById("v15Stage");
+    if (v15Stage) v15Stage.hidden = !V15_GAMES.includes(room.game_type);
+    boardStage.hidden = boardStage.hidden || isNewGame;
+    if (boardColumn) boardColumn.hidden = boardStage.hidden;
     boardStage.classList.toggle("xiangqi", xiangqi);
     boardStage.classList.toggle("weiqi", weiqi);
     boardStage.classList.toggle("tictactoe", tictactoe);
@@ -2344,6 +2418,40 @@
     renderBlackjack();
     renderDrawGuess();
     renderUndercover();
+    // 上游新游戏模块渲染（各方法内部按当前 game_type 自判，非本玩法直接返回）
+    try {
+      v4Games?.renderLiarsDice?.();
+      v4Games?.renderBattleship?.();
+      v4Games?.renderMastermind?.();
+      v4Games?.renderTwentyQuestions?.();
+      v5Games?.renderFateRoulette?.();
+      v5Games?.renderLudo?.();
+      v5Games?.renderLiarsBar?.();
+      v5Games?.renderOldMaid?.();
+      v5Games?.renderCustomBoard?.();
+      v5Games?.renderTruthOrDare?.();
+      v7Games?.renderHanabi?.();
+      v7Games?.renderBombDefusal?.();
+      v7Games?.renderBossRaid?.();
+      v7Games?.renderCoopMinesweeper?.();
+      v7Games?.renderCodenamesDuet?.();
+      v7Games?.renderTheMind?.();
+      v9Games?.renderLaserChess?.();
+      v9Games?.renderAzul?.();
+      v9Games?.renderChainReaction?.();
+      v9Games?.renderTsuro?.();
+      v9Games?.renderPeggle?.();
+      v10Games?.render?.();
+      if (V13_GAMES.includes(room.game_type)) v13GamesA?.render?.(room);
+      if (V13_GAMES.includes(room.game_type)) v13GamesB?.render?.(room);
+      if (V15_GAMES.includes(room.game_type)) {
+        if (V15_A_GAMES.includes(room.game_type)) v15GamesA?.render?.(room);
+        else if (V15_B_GAMES.includes(room.game_type)) v15GamesB?.render?.(room);
+        else if (V15_C_GAMES.includes(room.game_type)) v15GamesC?.render?.(room);
+      }
+    } catch (err) {
+      console.warn("新游戏舞台渲染跳过：", err);
+    }
     drawBoard();
     renderTurn();
     renderBotThink();
@@ -8866,6 +8974,50 @@
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) notifyLeave();
   });
+  // 初始化上游新游戏模块（宿主回调只用花火已有的状态与函数）
+  try {
+    const v4Host = {
+      getRoom: () => room,
+      getVisitorToken: () => visitorToken,
+      getTheme: () => "light",
+      isLiteEffects,
+      request,
+      endpoint,
+      setRoom,
+      loadState,
+      render,
+      drawBoard: () => drawBoard(),
+      showToast,
+      SoundFX,
+      soundFX: SoundFX,
+      celebrate: launchCelebration,
+      showMilestone: showMilestoneBanner,
+      currentServerSeconds,
+      startBoardAnimation,
+      roundedRectPath,
+      getReplayOverride: () => null,
+      icons,
+      setButtonIcon,
+      gameLabel,
+      difficultyLabel,
+      botName: botDisplayName,
+      botDisplayName,
+      focusChat: () => document.getElementById("chatInput")?.focus?.(),
+    };
+    v4Games = window.GameCompanionV4Games?.create?.(v4Host) || null;
+    v5Games = window.GameCompanionV5Games?.create?.(v4Host) || null;
+    v7Games = window.GameCompanionV7Games?.create?.(v4Host) || null;
+    v9Games = window.GameCompanionV9?.createModule?.(v4Host) || null;
+    v10Games = window.GameCompanionV10?.createModule?.(v4Host) || null;
+    v13GamesA = window.GameCompanionV13A?.createModule?.(v4Host) || null;
+    v13GamesB = window.GameCompanionV13B?.createModule?.(v4Host) || null;
+    v15GamesA = window.GameCompanionV15A?.createModule?.(v4Host) || window.GameCompanionV15A?.create?.(v4Host) || null;
+    v15GamesB = window.GameCompanionV15B?.createModule?.(v4Host) || window.GameCompanionV15B?.create?.(v4Host) || null;
+    v15GamesC = window.GameCompanionV15C?.createModule?.(v4Host) || window.GameCompanionV15C?.create?.(v4Host) || null;
+    v4Features = window.GameCompanionV4Features?.create?.(v4Host) || null;
+  } catch (err) {
+    console.warn("新游戏模块初始化失败（不影响花火原有玩法）：", err);
+  }
   setRoomView("game");
   initAppearance();
   bindAppearanceControls();

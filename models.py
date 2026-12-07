@@ -546,6 +546,7 @@ class GameRoom:
     game_type: GameType
     difficulty: Difficulty
     turtle_soup_mode: TurtleSoupMode = "bot_host"
+    twenty_questions_mode: TwentyQuestionsMode = "bot_host"
     # 自荐当出题人的座位号（0 = 花火出题）。开局后转到 game.host_number，
     # 这里只用于「还没开局时」把「X 正在出题」展示给房间。
     soup_host_number: int = 0
@@ -725,6 +726,16 @@ class GameRoom:
     )
     turtle_soup_stats: TurtleSoupStats = field(default_factory=TurtleSoupStats)
     turtle_soup_recent_signatures: list[str] = field(default_factory=list)
+    twenty_questions_recent_answers: list[str] = field(default_factory=list)
+    # 上游新玩法编排所需的房间级状态；花火保持默认，不引入客座 Bot 行为。
+    recent_unlocked_badges: dict[str, list[dict[str, object]]] = field(default_factory=dict)
+    bot_name: str = "Bot"
+    bot_chat_chain_count: int = 0
+    consecutive_bot_chats: int = 0
+    state_seq: int = 0
+    last_human_chat_seq: int = 0
+    guest_bots_enabled: bool = False
+    _state_waiters: list[asyncio.Event] = field(default_factory=list, repr=False)
     messages: list[dict[str, object]] = field(default_factory=list)
     next_message_id: int = 1
     chat_transcripts: dict[str, list[dict[str, str]]] = field(default_factory=dict)
@@ -744,6 +755,18 @@ class GameRoom:
     def active_game(self) -> Any:
         """当前 games instance，新玩法优先、老玩法兜底。"""
         return self.v15_game or self.v13_game or self.party_game or self.game
+
+    def set_game(self, instance: Any) -> None:
+        """设置当前游戏并同步 v13/v15 引用（上游新玩法编排所需）。"""
+        self.game = instance
+        self.v13_game = instance if isinstance(instance, V13_GAME_CLASSES) else None
+        self.v15_game = instance if isinstance(instance, V15_GAME_CLASSES) else None
+
+    def clear_game(self) -> None:
+        """清空所有游戏引用。"""
+        self.game = None
+        self.v13_game = None
+        self.v15_game = None
 
     @property
     def player(self) -> Visitor | None:
