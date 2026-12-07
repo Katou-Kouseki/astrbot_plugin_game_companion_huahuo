@@ -510,24 +510,24 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 
 .secondary-button.danger-ghost {
   color: var(--gc-danger);
-  border-color: rgba(240, 106, 96, 0.34);
+  border-color: var(--gc-border-strong);
   background: var(--gc-danger-soft);
 }
 
 .secondary-button.danger-ghost:hover:not(:disabled) {
   border-color: var(--gc-danger);
-  background: rgba(240, 106, 96, 0.24);
+  background: var(--gc-danger-soft);
 }
 
 [data-theme="light"] .secondary-button.danger-ghost {
   color: #a83226;
-  border-color: rgba(180, 54, 42, 0.32);
-  background: rgba(208, 72, 58, 0.10);
+  border-color: var(--gc-border-strong);
+  background: var(--gc-danger-soft);
 }
 
 .count-pill.is-warn {
   color: var(--gc-gold);
-  border-color: rgba(240, 185, 91, 0.42);
+  border-color: var(--gc-border-strong);
   background: var(--gc-gold-soft);
 }
 
@@ -586,7 +586,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 }
 
 .mem-health-item.is-ok {
-  border-color: rgba(34, 197, 139, 0.32);
+  border-color: var(--gc-border-strong);
   background: var(--gc-accent-soft);
 }
 
@@ -595,7 +595,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 }
 
 .mem-health-item.is-warn {
-  border-color: rgba(240, 185, 91, 0.38);
+  border-color: var(--gc-border-strong);
   background: var(--gc-gold-soft);
 }
 
@@ -604,7 +604,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 }
 
 .mem-health-item.is-error {
-  border-color: rgba(240, 106, 96, 0.45);
+  border-color: var(--gc-border-strong);
   background: var(--gc-danger-soft);
 }
 
@@ -613,7 +613,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 }
 
 .mem-health-item.is-info {
-  border-color: rgba(56, 189, 248, 0.28);
+  border-color: var(--gc-border-strong);
   background: var(--gc-info-soft);
 }
 
@@ -827,7 +827,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 }
 
 .memory-card.is-hot {
-  border-color: rgba(34, 197, 139, 0.40);
+  border-color: var(--gc-border-strong);
 }
 
 .memory-card-head {
@@ -901,37 +901,37 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 .mem-badge.is-group {
   color: var(--gc-info);
   background: var(--gc-info-soft);
-  border-color: rgba(56, 189, 248, 0.34);
+  border-color: var(--gc-border-strong);
 }
 
 .mem-badge.is-private {
   color: var(--gc-gold);
   background: var(--gc-gold-soft);
-  border-color: rgba(240, 185, 91, 0.36);
+  border-color: var(--gc-border-strong);
 }
 
 .mem-badge.is-hot {
   color: var(--gc-accent);
   background: var(--gc-accent-soft);
-  border-color: rgba(34, 197, 139, 0.40);
+  border-color: var(--gc-border-strong);
 }
 
 .mem-badge.is-warn {
   color: var(--gc-danger);
   background: var(--gc-danger-soft);
-  border-color: rgba(240, 106, 96, 0.40);
+  border-color: var(--gc-border-strong);
 }
 
 [data-theme="light"] .mem-badge.is-private {
-  color: #966310;
+  color: var(--gc-gold);
 }
 
 [data-theme="light"] .mem-badge.is-hot {
-  color: #0e6f4c;
+  color: var(--gc-accent);
 }
 
 [data-theme="light"] .mem-badge.is-group {
-  color: #0369a1;
+  color: var(--gc-info);
 }
 
 .mem-tok-pill {
@@ -986,17 +986,17 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 .mem-participant-chip.is-local_guest {
   color: var(--gc-violet);
   background: var(--gc-violet-soft);
-  border-color: rgba(167, 139, 250, 0.35);
+  border-color: var(--gc-border-strong);
 }
 
 .mem-participant-chip.is-external {
   color: var(--gc-sonar);
   background: var(--gc-sonar-soft);
-  border-color: rgba(45, 212, 191, 0.35);
+  border-color: var(--gc-border-strong);
 }
 
 [data-theme="light"] .mem-participant-chip.is-local_guest {
-  color: #6d28d9;
+  color: var(--gc-violet);
 }
 
 [data-theme="light"] .mem-participant-chip.is-external {
@@ -1041,7 +1041,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 }
 
 [data-theme="light"] .mem-fact-tag.is-revealed {
-  color: #966310;
+  color: var(--gc-gold);
 }
 
 .mem-fact-text {
@@ -1086,7 +1086,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 
 .mem-mini-chip.is-active {
   color: var(--gc-accent);
-  border-color: rgba(34, 197, 139, 0.34);
+  border-color: var(--gc-border-strong);
   background: var(--gc-accent-soft);
 }
 
@@ -1104,7 +1104,7 @@ dialog textarea[readonly] { background: var(--surface-alt, #f4f6f4); }
 
 .mem-del-btn:hover {
   color: var(--gc-danger);
-  border-color: rgba(240, 106, 96, 0.45);
+  border-color: var(--gc-border-strong);
   background: var(--gc-danger-soft);
 }
 
@@ -1145,13 +1145,13 @@ dialog.memory-detail-dialog form {
 
 .mem-detail-tab.active {
   background: var(--gc-accent-soft);
-  border-color: rgba(34, 197, 139, 0.40);
+  border-color: var(--gc-border-strong);
   color: var(--gc-accent);
   font-weight: 600;
 }
 
 [data-theme="light"] .mem-detail-tab.active {
-  color: #0e6f4c;
+  color: var(--gc-accent);
 }
 
 .mem-detail-body {
@@ -1226,7 +1226,7 @@ dialog.memory-detail-dialog form {
   padding: 10px 12px 10px 26px;
   border-radius: 10px;
   background: var(--gc-gold-soft);
-  border: 1px solid rgba(240, 185, 91, 0.34);
+  border: 1px solid var(--gc-border-strong);
 }
 
 .mem-chat-list {
@@ -1248,12 +1248,12 @@ dialog.memory-detail-dialog form {
 }
 
 .mem-chat-item.is-bot {
-  border-color: rgba(34, 197, 139, 0.30);
+  border-color: var(--gc-border-strong);
   background: var(--gc-accent-soft);
 }
 
 .mem-chat-item.is-guest {
-  border-color: rgba(167, 139, 250, 0.32);
+  border-color: var(--gc-border-strong);
   background: var(--gc-violet-soft);
 }
 
@@ -1347,3 +1347,140 @@ dialog.memory-detail-dialog footer {
 .memories-panel .settings-eyebrow-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .memories-panel .settings-header h2 { margin: 4px 0 0; font-size: 19px; }
 .memories-panel .settings-header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+
+/* ==========================================
+   复盘记忆页基础组件补齐：上游管理台 HTML 依赖下列 class，
+   但花火管理台自有体系未定义，导致 KPI 卡/诊断卡/筛选条裸奔、界面不协调。
+   这里用花火双主题变量接管，去掉上游毛玻璃与黄铜硬编码色，
+   全部限定在 .memories-panel 作用域，不影响其它页签。
+   ========================================== */
+.memories-panel {
+  --gc-ease: cubic-bezier(.22, .61, .36, 1);
+  --gc-radius-md: 5px;
+  --gc-radius-lg: 8px;
+  --gc-radius-pill: 999px;
+  --gc-font-serif: "Songti SC", "STSong", "Microsoft YaHei", serif;
+}
+.memories-panel .memories-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+  border: 0;
+  background: transparent;
+}
+.memories-panel .memories-metrics div { min-height: 0; padding: 0; border: 0; }
+.memories-panel .metric-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-lg);
+  background: var(--gc-surface);
+  box-shadow: var(--gc-shadow-card);
+  overflow: hidden;
+}
+.memories-panel .metric-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  opacity: .72;
+}
+.memories-panel .metric-total::before,
+.memories-panel .metric-visitors::before { background: linear-gradient(90deg, var(--gc-accent), transparent 85%); }
+.memories-panel .metric-group::before { background: linear-gradient(90deg, var(--gc-info), transparent 85%); }
+.memories-panel .metric-private::before { background: linear-gradient(90deg, var(--gc-gold), transparent 85%); }
+.memories-panel .metric-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.memories-panel .metric-label { color: var(--gc-text-secondary); font-size: 12px; font-weight: 600; }
+.memories-panel .metric-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--gc-radius-md); }
+.memories-panel .metric-icon svg { width: 16px; height: 16px; }
+.memories-panel .icon-jade,
+.memories-panel .icon-emerald { background: var(--gc-accent-soft); color: var(--gc-accent); }
+.memories-panel .icon-info,
+.memories-panel .icon-teal { background: var(--gc-info-soft); color: var(--gc-info); }
+.memories-panel .icon-gold { background: var(--gc-gold-soft); color: var(--gc-gold); }
+.memories-panel .icon-danger { background: var(--gc-danger-soft); color: var(--gc-danger); }
+.memories-panel .metric-value { display: flex; align-items: baseline; gap: 8px; }
+.memories-panel .metric-value strong { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--gc-text); }
+.memories-panel .metric-value small,
+.memories-panel .metric-sub { display: inline; color: var(--gc-muted); font-size: 11px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.memories-panel .quota-bar {
+  width: 100%; height: 5px; margin-top: 2px; appearance: none; -webkit-appearance: none;
+  border: 0; border-radius: var(--gc-radius-pill); overflow: hidden; background: var(--gc-surface-soft);
+}
+.memories-panel .quota-bar::-webkit-progress-bar { background: var(--gc-surface-soft); border-radius: var(--gc-radius-pill); }
+.memories-panel .quota-bar.quota-info::-webkit-progress-value,
+.memories-panel .quota-bar.quota-info::-moz-progress-bar { background: linear-gradient(90deg, var(--gc-info), var(--gc-accent)); border-radius: var(--gc-radius-pill); }
+
+.memories-panel .panel-card {
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-lg);
+  background: var(--gc-surface);
+}
+.memories-panel .decision-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.memories-panel .decision-head-copy { display: grid; gap: 4px; min-width: 0; }
+.memories-panel .decision-eyebrow-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.memories-panel .decision-head-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; flex-shrink: 0; }
+.memories-panel .decision-card-head h3 { margin: 2px 0 0; font-family: var(--gc-font-serif); font-size: 16.5px; letter-spacing: .04em; color: var(--gc-text); }
+.memories-panel .ghost-button {
+  min-height: 32px; padding: 0 11px; border: 1px solid transparent;
+  border-radius: var(--gc-radius-md); background: transparent; color: var(--gc-text-secondary); font-size: 12px;
+}
+.memories-panel .ghost-button svg { width: 15px; height: 15px; }
+.memories-panel .ghost-button:hover:not(:disabled) { background: var(--gc-surface-soft); border-color: var(--gc-border); color: var(--gc-text); }
+.memories-panel .service-meta-pill {
+  display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-pill); background: var(--gc-input-bg);
+  color: var(--gc-text-secondary); font-family: var(--gc-font-mono); font-size: 11px;
+}
+.memories-panel .dirty-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px;
+  border: 1px solid var(--gc-border); border-radius: var(--gc-radius-pill);
+  background: var(--gc-gold-soft); color: var(--gc-gold); font-size: 11px; font-weight: 700;
+}
+.memories-panel .dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gc-gold); }
+
+.memories-panel .settings-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.memories-panel .filter-pills {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+  border: 1px solid var(--gc-border); border-radius: 8px; background: var(--gc-surface);
+}
+.memories-panel .filter-pill {
+  min-height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 5px;
+  background: transparent; color: var(--gc-muted); font-size: 12px; font-weight: 600;
+}
+.memories-panel .filter-pill:hover { color: var(--gc-text); }
+.memories-panel .filter-pill.active {
+  border-color: var(--gc-border); background: var(--gc-accent-soft); color: var(--gc-accent);
+}
+.memories-panel .search-box {
+  position: relative; display: flex; align-items: center; width: 248px; min-height: 34px;
+  padding: 0 10px; border: 1px solid var(--gc-border); border-radius: 5px;
+  background: var(--gc-input-bg); color: var(--gc-text);
+}
+.memories-panel .search-box input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--gc-text); outline: none; }
+.memories-panel .search-clear {
+  width: 20px; height: 20px; flex: 0 0 20px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: var(--gc-surface-soft); color: var(--gc-muted);
+}
+.memories-panel .search-clear svg { width: 12px; height: 12px; }
+.memories-panel .empty-icon-wrap {
+  width: 52px; height: 52px; display: grid; place-items: center; border-radius: 10px;
+  border: 1px solid var(--gc-border); background: var(--gc-surface-soft); color: var(--gc-muted);
+}
+.memories-panel .empty-icon-wrap svg { width: 22px; height: 22px; }
+.memories-panel .empty-desc { margin: 0; max-width: 460px; color: var(--gc-muted); font-size: 13px; line-height: 1.6; }
+.memories-panel .compact-empty { padding: 30px 24px; }
+.memories-panel .btn-shimmer { position: relative; overflow: hidden; isolation: isolate; }
+
+@media (max-width: 960px) {
+  .memories-panel .memories-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .memories-panel .memories-metrics { grid-template-columns: 1fr; }
+  .memories-panel .search-box { width: 100%; }
+}

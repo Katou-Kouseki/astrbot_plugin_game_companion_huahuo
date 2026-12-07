@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
-import logging
 import math
 import random
 import re
@@ -12,6 +11,8 @@ import time
 from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any, Literal
+
+from astrbot.api import logger
 
 from .blackjack import BlackjackGame
 from .bot_guest import (
@@ -139,7 +140,6 @@ from .weiqi import DEFAULT_SIZE as WEIQI_DEFAULT_SIZE
 from .weiqi import SIZES as WEIQI_SIZES
 from .weiqi import WeiqiGame
 
-logger = logging.getLogger("astrbot_plugin_game_companion")
 
 # 星镜折射的棋子中文名：前端 games_v9.js 用同一套映射，战报文案要保持一致。
 _LASER_PIECE_LABELS: dict[str, str] = {

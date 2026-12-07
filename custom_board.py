@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import os
 import re
 import secrets
@@ -15,11 +14,7 @@ from typing import Any, Literal
 from .gomoku import Difficulty
 from .stats_store import normalize_qq
 
-try:
-    from astrbot.api import logger
-except ImportError:  # pragma: no cover - standalone fallback
-    logger = logging.getLogger(__name__)
-
+from astrbot.api import logger
 BoardActor = Literal["human", "bot"]
 BoardPhase = Literal["playing", "finished"]
 BoardTurnPhase = Literal[

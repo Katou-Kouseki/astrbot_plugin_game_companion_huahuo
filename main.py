@@ -5,7 +5,6 @@ import base64
 import binascii
 import inspect
 import json
-import logging
 import random
 import re
 import socket
@@ -22,8 +21,9 @@ from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent, MessageChain, filter
 from astrbot.api.message_components import Plain
 from astrbot.api.provider import ProviderRequest
-from astrbot.api.star import Context, Star, StarTools, register
+from astrbot.api.star import Context, Star, StarTools
 from astrbot.api.web import request
+from astrbot.core.agent.message import TextPart
 
 from .blackjack import BlackjackGame
 from .custom_board import CustomBoardStore
@@ -2165,12 +2165,6 @@ def _uc_speech_is_repeat(
     return False
 
 
-@register(
-    PLUGIN_NAME,
-    "Katou-Kouseki",
-    "让花火与用户通过可视化房间自然地一起玩游戏。",
-    PLUGIN_VERSION,
-)
 class GameCompanionPlugin(Star):
     """Game rooms that preserve AstrBot's normal conversation pipeline."""
 
@@ -4463,9 +4457,19 @@ class GameCompanionPlugin(Star):
         if not blocks:
             return
 
-        req.system_prompt = (
-            str(req.system_prompt or "") + "\n\n" + "\n\n".join(blocks)
-        ).strip()
+        # 临时游戏事实与复盘块通过 extra_user_content_parts 注入，
+        # 保持 system_prompt 前缀稳定以命中 LLM Prompt Cache，且不写入永久会话历史。
+        parts = getattr(req, "extra_user_content_parts", None)
+        if not isinstance(parts, list):
+            parts = []
+            req.extra_user_content_parts = parts
+        for block in blocks:
+            part = TextPart(text=block)
+            mark_temp = getattr(part, "mark_as_temp", None)
+            if callable(mark_temp):
+                parts.append(mark_temp())
+            else:
+                parts.append({"type": "text", "text": block, "_no_save": True})
 
 
     @staticmethod
@@ -16855,23 +16859,18 @@ class GameCompanionPlugin(Star):
         return str(self._cfg(dotted_key, default) or "").strip()
 
     def _apply_log_level(self) -> None:
-        """Apply an optional plugin-only override; inherit leaves AstrBot's level intact."""
+        """Apply an optional plugin-only override via astrbot.api.logger."""
         if self.log_level in {"inherit", ""}:
             return
-        level = getattr(logging, self.log_level.upper(), None)
-        if isinstance(level, int):
-            try:
-                from astrbot.core.log import LogManager
-
-                plugin_logger = LogManager.get_plugin_logger(PLUGIN_NAME)
-            except (ImportError, AttributeError):
-                plugin_logger = logging.getLogger(f"astrbot.plugin.{PLUGIN_NAME}")
-            plugin_logger.setLevel(level)
-        else:
+        level_name = self.log_level.upper()
+        if level_name not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
             logger.warning(
-                "[GameCompanion] 未知日志等级 %s，将跟随 AstrBot 全局设置",
+                "[花火] 未知日志等级 %s，将跟随 AstrBot 全局设置",
                 self.log_level,
             )
+            return
+        if getattr(logger, "name", "") == f"astrbot.plugin.{PLUGIN_NAME}":
+            logger.setLevel(level_name)
 
     def _cfg_bool(self, dotted_key: str, default: bool) -> bool:
         value = self._cfg(dotted_key, default)

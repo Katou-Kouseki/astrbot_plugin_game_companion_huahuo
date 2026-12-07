@@ -34,6 +34,20 @@ from astrbot_plugin_game_companion_huahuo.word_connections import WordConnection
 ROOT = Path(__file__).resolve().parents[1]
 
 
+
+def _injected_text(req: SimpleNamespace) -> str:
+    parts = getattr(req, "extra_user_content_parts", None) or []
+    texts: list[str] = []
+    for part in parts:
+        if isinstance(part, dict):
+            assert part.get("_no_save") is True
+            texts.append(str(part.get("text") or ""))
+        else:
+            dumped = part.model_dump_for_context() if hasattr(part, "model_dump_for_context") else vars(part)
+            assert dumped.get("_no_save") is True
+            texts.append(str(dumped.get("text") or ""))
+    return "\n\n".join(texts)
+
 def _make_plugin(tmp_path: Path, **overrides: object) -> GameCompanionPlugin:
     plugin = GameCompanionPlugin.__new__(GameCompanionPlugin)
     plugin.config = {}
@@ -495,22 +509,22 @@ async def test_progressive_disclosure_index_auto_expand_recall_tool_and_qq_comma
     plugin.recap_store.record(old_rec, now=now)
 
     # A. Daily unrelated chat -> ONLY compact 1-line index, NO full solution / WebUI chat!
-    req_daily = SimpleNamespace(system_prompt="BASE")
+    req_daily = SimpleNamespace(system_prompt="BASE", extra_user_content_parts=[])
     ev_daily = _fake_event(
         session_id="aiocqhttp:private:10001",
         sender_qq="10001",
         message_str="中午吃什么好呢？",
     )
     await plugin.inject_game_context(ev_daily, req_daily)
-    assert "<game_companion_recap_context>" in req_daily.system_prompt
-    assert "海龟汤" in req_daily.system_prompt
-    assert "game_companion_recall_match" in req_daily.system_prompt
-    assert "按不到十五楼" not in req_daily.system_prompt
-    assert "<UNTRUSTED_RECAP_DATA>" not in req_daily.system_prompt
-    assert "10001" not in req_daily.system_prompt
+    assert "<game_companion_recap_context>" in _injected_text(req_daily)
+    assert "海龟汤" in _injected_text(req_daily)
+    assert "game_companion_recall_match" in _injected_text(req_daily)
+    assert "按不到十五楼" not in _injected_text(req_daily)
+    assert "<UNTRUSTED_RECAP_DATA>" not in _injected_text(req_daily)
+    assert "10001" not in _injected_text(req_daily)
 
     # B. Recap query -> single-turn full recap card WITH revealed solution & <UNTRUSTED_RECAP_DATA>!
-    req_review = SimpleNamespace(system_prompt="BASE")
+    req_review = SimpleNamespace(system_prompt="BASE", extra_user_content_parts=[])
     ev_review = _fake_event(
         session_id="aiocqhttp:private:10001",
         sender_qq="10001",
@@ -518,10 +532,10 @@ async def test_progressive_disclosure_index_auto_expand_recall_tool_and_qq_comma
     )
     assert is_recap_query(ev_review.message_str, [recap])
     await plugin.inject_game_context(ev_review, req_review)
-    assert "按不到十五楼" in req_review.system_prompt
-    assert "<UNTRUSTED_RECAP_DATA>" in req_review.system_prompt
-    assert "这题是不是跟电梯身高有关" in req_review.system_prompt
-    assert "10001" not in req_review.system_prompt
+    assert "按不到十五楼" in _injected_text(req_review)
+    assert "<UNTRUSTED_RECAP_DATA>" in _injected_text(req_review)
+    assert "这题是不是跟电梯身高有关" in _injected_text(req_review)
+    assert "10001" not in _injected_text(req_review)
 
     # C. Cross-day recall tool fetches the 2-day-old gomoku match cleanly!
     tool_raw = await plugin.recall_match_tool(ev_daily, query="五子棋", limit=1)
@@ -539,7 +553,7 @@ async def test_progressive_disclosure_index_auto_expand_recall_tool_and_qq_comma
         group_id="5566",
         message_str="复盘一下刚才的海龟汤",
     )
-    req_grp = SimpleNamespace(system_prompt="GROUP_BASE")
+    req_grp = SimpleNamespace(system_prompt="GROUP_BASE", extra_user_content_parts=[])
     await plugin.inject_game_context(ev_grp, req_grp)
     assert req_grp.system_prompt == "GROUP_BASE"
     grp_tool = json.loads(await plugin.recall_match_tool(ev_grp, query="海龟汤", limit=2))
@@ -555,7 +569,7 @@ async def test_progressive_disclosure_index_auto_expand_recall_tool_and_qq_comma
         game_type="gomoku",
     )
     plugin._record_match_recap(g_rm, {"result": "human_win"})
-    req_grp2 = SimpleNamespace(system_prompt="GROUP_BASE")
+    req_grp2 = SimpleNamespace(system_prompt="GROUP_BASE", extra_user_content_parts=[])
     await plugin.inject_game_context(
         _fake_event(
             session_id="aiocqhttp:group:5566",
@@ -565,11 +579,11 @@ async def test_progressive_disclosure_index_auto_expand_recall_tool_and_qq_comma
         ),
         req_grp2,
     )
-    assert "本群公开赛后复盘索引" in req_grp2.system_prompt
-    assert "10001" not in req_grp2.system_prompt
+    assert "本群公开赛后复盘索引" in _injected_text(req_grp2)
+    assert "10001" not in _injected_text(req_grp2)
 
     plugin.group_recap_context_enabled = False
-    req_grp_off = SimpleNamespace(system_prompt="GROUP_BASE")
+    req_grp_off = SimpleNamespace(system_prompt="GROUP_BASE", extra_user_content_parts=[])
     await plugin.inject_game_context(ev_grp, req_grp_off)
     assert req_grp_off.system_prompt == "GROUP_BASE"
 
@@ -727,14 +741,14 @@ async def test_admin_memories_overview_diagnostics_simulation_and_crud(
     plugin.recap_store.record(rec_grp, now=now)
 
     # Trigger live diagnostic counters (index + expanded + tool + qq command)
-    req_idx = SimpleNamespace(system_prompt="BASE")
+    req_idx = SimpleNamespace(system_prompt="BASE", extra_user_content_parts=[])
     ev_p = _fake_event(
         session_id="aiocqhttp:private:10086",
         sender_qq="10086",
         message_str="今天天气不错",
     )
     await plugin.inject_game_context(ev_p, req_idx)
-    req_exp = SimpleNamespace(system_prompt="BASE")
+    req_exp = SimpleNamespace(system_prompt="BASE", extra_user_content_parts=[])
     await plugin.inject_game_context(
         _fake_event(
             session_id="aiocqhttp:private:10086",
