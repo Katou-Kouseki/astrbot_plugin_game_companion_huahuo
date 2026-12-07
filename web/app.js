@@ -1607,6 +1607,111 @@
   /**
    * 按当前游戏类型刷新右栏「游戏规则 + 全局战绩」的内容（规则文案、标题、排行榜）。
    */
+  // ===== 终局复盘条：逐步回看五子棋/象棋/井字棋/黑白棋/四子棋 =====
+  const REPLAY_GAMES = ["gomoku", "xiangqi", "tictactoe", "othello", "connect4"];
+  let replaySteps = [];
+  let replayIndex = 0;
+  let replayKey = "";
+  let replayTimer = 0;
+
+  function stopReplayPlay() {
+    if (replayTimer) { window.clearInterval(replayTimer); replayTimer = 0; }
+    const label = document.getElementById("replayPlayLabel");
+    if (label) label.textContent = "回放";
+  }
+
+  function replayBoardAt(stepCount) {
+    const game = room?.game;
+    if (!game || !REPLAY_GAMES.includes(room.game_type)) return null;
+    const limit = Math.max(0, Math.min(replaySteps.length, stepCount));
+    const last = limit > 0 ? replaySteps[limit - 1] : null;
+    if (room.game_type === "xiangqi") {
+      // 从初始盘按已选步数重建盘面
+      const base = ["rnbakabnr", ".........", ".c.....c.", "p.p.p.p.p", ".........", ".........", "P.P.P.P.P", ".C.....C.", ".........", "RNBAKABNR"];
+      const cells = base.map((row) => row.split(""));
+      for (let i = 0; i < limit; i += 1) {
+        const st = replaySteps[i];
+        if (!Array.isArray(st) && cells[st.from_row] && cells[st.to_row]) {
+          cells[st.to_row][st.to_col] = cells[st.from_row][st.from_col];
+          cells[st.from_row][st.from_col] = ".";
+        }
+      }
+      return { board: cells, lastMove: last ? [last.from_row, last.from_col, last.to_row, last.to_col] : null };
+    }
+    const sizes = { gomoku: [15, 15], tictactoe: [3, 3], othello: [8, 8], connect4: [6, 7] };
+    const [rows, cols] = sizes[room.game_type];
+    const cells = Array.from({ length: rows }, () => Array(cols).fill(0));
+    if (room.game_type === "othello") {
+      cells[3][3] = 2; cells[3][4] = 1; cells[4][3] = 1; cells[4][4] = 2;
+      for (let i = 0; i < limit; i += 1) {
+        const st = replaySteps[i];
+        if (!Array.isArray(st)) continue;
+        if (cells[st.row] && cells[st.row][st.col] !== undefined) cells[st.row][st.col] = st.color;
+        (st.flips || []).forEach(([fr, fc]) => { if (cells[fr] && cells[fr][fc] !== undefined) cells[fr][fc] = st.color; });
+      }
+    } else {
+      for (let i = 0; i < limit; i += 1) {
+        const st = replaySteps[i];
+        if (!Array.isArray(st)) continue;
+        const val = room.game_type === "tictactoe" ? st.mark : st.color;
+        if (cells[st.row] && cells[st.row][st.col] !== undefined) cells[st.row][st.col] = val;
+      }
+    }
+    return { board: cells, lastMove: last && last.row !== undefined ? [last.row, last.col] : null };
+  }
+
+  function setReplayStep(index) {
+    if (!replaySteps.length) return;
+    replayIndex = Math.max(0, Math.min(replaySteps.length, Number(index)));
+    const bar = document.getElementById("replayBar");
+    if (bar && bar.hidden) return;
+    const slider = document.getElementById("replaySlider");
+    if (slider) slider.value = String(replayIndex);
+    const step = replayIndex > 0 ? replaySteps[replayIndex - 1] : null;
+    const caption = document.getElementById("replayCaption");
+    if (caption) caption.textContent = step
+      ? `第 ${replayIndex} / ${replaySteps.length} 手 · ${step.label || ""}`
+      : `第 0 / ${replaySteps.length} 手 · 开局盘面`;
+    ["replayFirst", "replayPrev"].forEach((id) => {
+      const el = document.getElementById(id); if (el) el.disabled = replayIndex <= 0;
+    });
+    ["replayNext", "replayLast"].forEach((id) => {
+      const el = document.getElementById(id); if (el) el.disabled = replayIndex >= replaySteps.length;
+    });
+    replayOverride = replayIndex < replaySteps.length ? replayBoardAt(replayIndex) : null;
+    drawBoard();
+  }
+
+  function syncReplayBar() {
+    const bar = document.getElementById("replayBar");
+    if (!bar) return;
+    const game = room?.game;
+    const finished = Boolean(game && (game.finished || game.winner || game.draw || room.status === "finished"));
+    const supported = Boolean(
+      finished && game?.replay_supported
+      && Array.isArray(game.move_history) && game.move_history.length > 0
+      && REPLAY_GAMES.includes(room?.game_type)
+    );
+    if (!supported) {
+      stopReplayPlay();
+      replaySteps = []; replayIndex = 0; replayKey = ""; replayOverride = null;
+      bar.hidden = true;
+      return;
+    }
+    const key = `${room.room_id}:${room.game_type}:${game.move_history.length}`;
+    if (key !== replayKey) {
+      stopReplayPlay();
+      replayKey = key;
+      replaySteps = game.move_history.slice();
+      replayIndex = replaySteps.length;
+      replayOverride = null;
+      bar.hidden = false;
+      const slider = document.getElementById("replaySlider");
+      if (slider) { slider.max = String(replaySteps.length); slider.value = String(replayIndex); }
+      setReplayStep(replayIndex);
+    }
+  }
+
   // ===== 棋盘 HUD：回合状态 + 黑白棋子数平衡条（源自上游 0.3.0） =====
   function renderBoardHud() {
     const HUD_GAMES = ["gomoku", "xiangqi", "tictactoe", "othello", "weiqi", "connect4"];
@@ -2652,6 +2757,7 @@
     syncCaptureFx();
     syncXiangqiSeal();
     renderBoardHud();
+    syncReplayBar();
     // 谁是卧底房间：隐藏通用「玩家/平局/花火」比分（多人语音局不适用），右侧由战绩榜与阶段条接管
     document.body.classList.toggle("room-undercover", room.game_type === "undercover");
     // 右栏「游戏规则 + 全局战绩」面板：按当前游戏类型动态展示对应内容
@@ -7233,7 +7339,7 @@
       context.beginPath(); context.moveTo(position, margin); context.lineTo(position, size - margin); context.stroke();
       context.beginPath(); context.moveTo(margin, position); context.lineTo(size - margin, position); context.stroke();
     }
-    const cells = (room?.game?.board || []).map((row) => row.slice());
+    const cells = boardCells().map((row) => Array.isArray(row) ? row.slice() : row);
     if (pendingMove?.kind === "othello") {
       const flips = othelloFlips(cells, pendingMove.row, pendingMove.column, pendingMove.color);
       cells[pendingMove.row][pendingMove.column] = pendingMove.color;
@@ -7326,7 +7432,7 @@
       context.lineTo(size - inset, position);
       context.stroke();
     }
-    const cells = (room?.game?.board || []).map((row) => row.slice());
+    const cells = boardCells().map((row) => Array.isArray(row) ? row.slice() : row);
     if (
       pendingMove?.kind === "tictactoe"
       && !cells?.[pendingMove.row]?.[pendingMove.column]
@@ -7453,7 +7559,7 @@
       context.arc(margin + column * gap, margin + row * gap, 4, 0, Math.PI * 2);
       context.fill();
     });
-    const rawCells = room?.game?.board;
+    const rawCells = boardCells();
     const cells = Array.isArray(rawCells) ? rawCells : [];
     cells.forEach((row, rowIndex) => {
       if (!Array.isArray(row)) return;
@@ -7518,6 +7624,12 @@
   let xiangqiSealTimer = null;
   let xiangqiSealFadeTimer = null;
   let lastXiangqiSealKey = "";
+  let replayOverride = null;  // 终局复盘当前步的盘面覆盖（null 表示显示实时盘面）
+
+  function boardCells() {
+    if (replayOverride && Array.isArray(replayOverride.board)) return replayOverride.board;
+    return room?.game?.board || [];
+  }
 
   function findXiangqiGeneral(cells, side) {
     if (!Array.isArray(cells) || cells.length !== 10) return null;
@@ -7896,7 +8008,7 @@
       });
     }
 
-    const cells = (room?.game?.board || []).map((row) => row.slice());
+    const cells = boardCells().map((row) => Array.isArray(row) ? row.slice() : row);
     if (pendingMove?.kind === "xiangqi") {
       cells[pendingMove.to_row][pendingMove.to_column] = cells[pendingMove.from_row][pendingMove.from_column];
       cells[pendingMove.from_row][pendingMove.from_column] = ".";
@@ -9485,6 +9597,22 @@
       }
     });
   }
+  // 终局复盘条按钮
+  document.getElementById("replayFirst")?.addEventListener("click", () => { stopReplayPlay(); setReplayStep(0); });
+  document.getElementById("replayPrev")?.addEventListener("click", () => { stopReplayPlay(); setReplayStep(replayIndex - 1); });
+  document.getElementById("replayNext")?.addEventListener("click", () => { stopReplayPlay(); setReplayStep(replayIndex + 1); });
+  document.getElementById("replayLast")?.addEventListener("click", () => { stopReplayPlay(); setReplayStep(replaySteps.length); });
+  document.getElementById("replaySlider")?.addEventListener("input", (event) => { stopReplayPlay(); setReplayStep(event.target.value); });
+  document.getElementById("replayPlay")?.addEventListener("click", () => {
+    if (replayTimer) { stopReplayPlay(); return; }
+    if (replayIndex >= replaySteps.length) setReplayStep(0);
+    const label = document.getElementById("replayPlayLabel");
+    if (label) label.textContent = "暂停";
+    replayTimer = window.setInterval(() => {
+      if (replayIndex >= replaySteps.length) { stopReplayPlay(); return; }
+      setReplayStep(replayIndex + 1);
+    }, 700);
+  });
   board.addEventListener("click", moveAt);
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) notifyLeave();
@@ -9512,7 +9640,9 @@
       currentServerSeconds,
       startBoardAnimation,
       roundedRectPath,
-      getReplayOverride: () => null,
+      getReplayOverride: () => replayOverride,
+      setReplayStep: (i) => setReplayStep(i),
+      replayBoardAt: (i) => replayBoardAt(i),
       icons,
       setButtonIcon,
       gameLabel,

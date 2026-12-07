@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.20"
+    assert metadata["version"] == "0.7.21"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2810,7 +2810,7 @@ def test_board_drawing_ignores_non_board_snapshots() -> None:
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
     assert "if (!boardStage || boardStage.hidden) return;" in app
-    assert "const rawCells = room?.game?.board;" in app
+    assert "const rawCells = boardCells();" in app
     assert "const cells = Array.isArray(rawCells) ? rawCells : [];" in app
     assert "if (!Array.isArray(row)) return;" in app
 

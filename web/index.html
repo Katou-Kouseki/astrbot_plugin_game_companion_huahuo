@@ -278,6 +278,23 @@
             <span id="overlayText"></span>
           </div>
         </div>
+
+        <div id="replayBar" class="replay-bar" hidden>
+          <div class="replay-head">
+            <span class="replay-badge">终局复盘</span>
+            <span id="replayCaption" class="replay-caption">第 0 / 0 手</span>
+          </div>
+          <div class="replay-controls">
+            <span class="replay-btn-group">
+              <button id="replayFirst" class="replay-btn" type="button" title="回到开局">⏮</button>
+              <button id="replayPrev" class="replay-btn" type="button" title="上一步">◀</button>
+              <button id="replayPlay" class="replay-btn replay-play-btn" type="button"><span id="replayPlayLabel">回放</span></button>
+              <button id="replayNext" class="replay-btn" type="button" title="下一步">▶</button>
+              <button id="replayLast" class="replay-btn" type="button" title="跳到终局">⏭</button>
+            </span>
+            <input id="replaySlider" class="replay-slider" type="range" min="0" max="0" value="0" />
+          </div>
+        </div>
       </div>
 
       <section id="soupStage" class="soup-stage" hidden aria-label="海龟汤">
