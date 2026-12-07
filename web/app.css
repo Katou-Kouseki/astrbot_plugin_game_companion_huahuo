@@ -4714,3 +4714,45 @@ body.dark .difficulty-picker button[data-difficulty="nightmare"].is-active {
 @media (max-width: 720px) {
   .othello-balance { min-width: 0; width: 100%; flex-basis: 100%; }
 }
+
+/* ========== 井字棋霓虹描边舞台（源自上游 0.3.0，适配花火双主题） ========== */
+.board-stage.tictactoe {
+  border-color: var(--gc-accent, var(--green));
+  background: var(--gc-surface, #111b22);
+  box-shadow:
+    0 0 0 1px var(--gc-accent-soft, rgba(52, 211, 153, .25)),
+    0 0 18px var(--gc-accent-glow, rgba(52, 211, 153, .22)),
+    inset 0 0 26px var(--gc-accent-soft, rgba(52, 211, 153, .10));
+}
+html[data-theme="light"] .board-stage.tictactoe,
+body:not(.skin-starlight) .board-stage.tictactoe {
+  background: #f5f2ea;
+  box-shadow:
+    0 0 0 1px rgba(46, 160, 110, .28),
+    0 0 16px rgba(46, 160, 110, .16),
+    inset 0 0 22px rgba(46, 160, 110, .06);
+}
+
+/* ========== 棋盘 HUD 落子指示点与回合倒计时 ========== */
+.hud-indicator { display: inline-flex; align-items: center; gap: 6px; }
+.hud-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); flex: none;
+}
+.hud-dot.mine {
+  background: var(--green, #34d399);
+  box-shadow: 0 0 0 0 var(--green, rgba(52, 211, 153, .6));
+  animation: hud-pulse 1.4s ease-out infinite;
+}
+.hud-dot.waiting { background: var(--gc-gold, #f0b95b); opacity: .8; }
+.hud-countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--gc-gold, #f0b95b);
+}
+@keyframes hud-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .55); }
+  70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+html[data-perf="lite"] .hud-dot.mine { animation: none; }

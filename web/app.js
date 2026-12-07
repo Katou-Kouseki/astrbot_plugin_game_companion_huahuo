@@ -432,6 +432,8 @@
   let starlightAssetsLoaded = false;
   // 棋盘背景：只换棋盘底色（图片垫在网格线下面），棋子和线照旧。
   const BOARD_BG_KEY = "game-companion:board-bg";
+  // 木纹棋盘：默认开启；用户可在外观设置里关掉回到纯色底。
+  const BOARD_WOOD_KEY = "game-companion:board-wood";
   const DEFAULT_BG_URL = new URL("../../assets/background.webp", window.location.href).href;
 
   const DEFAULT_APPEARANCE = Object.freeze({
@@ -446,6 +448,17 @@
   // 棋盘背景：{ dataUrl, opacity, image }。image 是加载好的 Image 对象，
   // 只在 dataUrl 变化时重建，每次画棋盘直接复用。
   let boardBackdrop = loadBoardBackdrop();
+  let boardWoodEnabled = loadBoardWood();
+  let woodPattern = null;  // canvas Pattern 缓存
+
+  function loadBoardWood() {
+    const raw = readPreference(BOARD_WOOD_KEY);
+    return raw === null || raw === undefined ? true : raw === "1" || raw === "true";
+  }
+
+  function saveBoardWood() {
+    writePreference(BOARD_WOOD_KEY, boardWoodEnabled ? "1" : "0");
+  }
 
   function loadBoardBackdrop() {
     try {
@@ -511,9 +524,53 @@
    * 铺棋盘底色：先画原底色，再把用户图片按 cover 裁进画布。
    * 图片不透明度可调，调低就露出原底色；网格线与棋子由调用方继续画在上面。
    */
+  // 生成木纹图案：暖色底 + 不规则纵向纹理 + 细木射线，缓存成 Pattern 复用。
+  function getWoodPattern(ctx) {
+    if (woodPattern) return woodPattern;
+    const tile = document.createElement("canvas");
+    tile.width = 256; tile.height = 256;
+    const t = tile.getContext("2d");
+    // 底色渐变
+    const baseGrad = t.createLinearGradient(0, 0, 256, 0);
+    baseGrad.addColorStop(0, "#c99a58");
+    baseGrad.addColorStop(0.35, "#d9ac6b");
+    baseGrad.addColorStop(0.7, "#c99a58");
+    baseGrad.addColorStop(1, "#d4a25e");
+    t.fillStyle = baseGrad; t.fillRect(0, 0, 256, 256);
+    // 木纹条带（用确定性的正弦叠加，避免每次随机导致棋盘闪烁）
+    for (let i = 0; i < 46; i += 1) {
+      const x = (i * 37) % 256;
+      const amp = 3 + (i % 5) * 2.2;
+      const freq = 0.012 + (i % 4) * 0.004;
+      t.beginPath();
+      for (let y = 0; y <= 256; y += 4) {
+        const px = x + Math.sin(y * freq + i) * amp + Math.sin(y * 0.031 + i * 1.7) * 2;
+        if (y === 0) t.moveTo(px, y); else t.lineTo(px, y);
+      }
+      t.strokeStyle = i % 3 === 0 ? "rgba(110, 74, 32, 0.13)" : "rgba(160, 116, 58, 0.10)";
+      t.lineWidth = i % 4 === 0 ? 2.2 : 1.1;
+      t.stroke();
+    }
+    // 细木射线
+    for (let i = 0; i < 90; i += 1) {
+      const x = (i * 71) % 256;
+      const y = (i * 113) % 256;
+      t.fillStyle = "rgba(120, 84, 40, 0.07)";
+      t.fillRect(x, y, 1, 8 + (i % 3) * 6);
+    }
+    woodPattern = ctx.createPattern(tile, "repeat");
+    return woodPattern;
+  }
+
   function paintBoardBackdrop(ctx, width, height, base) {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, width, height);
+    if (boardWoodEnabled) {
+      ctx.save();
+      const pattern = getWoodPattern(ctx);
+      if (pattern) { ctx.globalAlpha = 0.9; ctx.fillStyle = pattern; ctx.fillRect(0, 0, width, height); }
+      ctx.restore();
+    }
     if (!boardBackdrop.dataUrl) return;
     ensureBoardBackdropImage();
     const image = boardBackdrop.image;
@@ -863,6 +920,16 @@
         const enabled = !!event.target.checked;
         writePreference(SKIN_KEY, enabled ? "1" : "0");
         applySkin(enabled);
+      });
+    }
+
+    const boardWoodToggle = document.getElementById("boardWoodToggle");
+    if (boardWoodToggle) {
+      boardWoodToggle.checked = boardWoodEnabled;
+      boardWoodToggle.addEventListener("change", (event) => {
+        boardWoodEnabled = !!event.target.checked;
+        saveBoardWood();
+        applyBoardBackdrop();
       });
     }
 
@@ -1713,6 +1780,28 @@
   }
 
   // ===== 棋盘 HUD：回合状态 + 黑白棋子数平衡条（源自上游 0.3.0） =====
+  // 落子输入指示 + 回合计时：轮到玩家时脉冲提示，附剩余秒数
+  function boardTurnIndicator(game, turnLabel) {
+    if (game?.winner || game?.draw || room?.status !== "active") {
+      return game?.winner ? "<span class=\"hud-indicator done\">对局已结束</span>" : "";
+    }
+    const deadline = Number(room?.turn_deadline || 0);
+    const serverBase = Number(room?.server_time || 0);
+    const takenAt = Number(room?._snapshot_local_ms || Date.now()) / 1000;
+    const nowServer = serverBase + ((Date.now() / 1000) - takenAt);
+    const remain = deadline ? Math.max(0, Math.ceil(deadline - nowServer)) : 0;
+    const myTurn = Boolean(room?.is_player && (
+      game?.turn === "human" || game?.turn === myColor()
+      || (game?.turn === "red" && room?.game_type === "xiangqi" && myColor() === "red")
+      || (game?.turn === "black" && room?.game_type === "xiangqi" && myColor() === "black")
+    ));
+    const cls = myTurn ? "mine" : "waiting";
+    const dot = `<i class="hud-dot ${cls}" aria-hidden="true"></i>`;
+    const label = myTurn ? "轮到你落子" : (turnLabel ? `${turnLabel}思考中` : "对局进行中");
+    const timer = deadline && remain > 0 ? ` · <span class="hud-countdown">${remain}s</span>` : "";
+    return `${dot}<span>${label}</span>${timer}`;
+  }
+
   function renderBoardHud() {
     const HUD_GAMES = ["gomoku", "xiangqi", "tictactoe", "othello", "weiqi", "connect4"];
     const hud = document.getElementById("boardHud");
@@ -1735,7 +1824,7 @@
       : game.turn === "X" || game.turn === 1 ? "X" : game.turn === "O" || game.turn === 2 ? "O" : "";
     if (primary) primary.textContent = game.winner ? "对局结束"
       : `第 ${moves} 手 · ${turnLabel ? `${turnLabel}回合` : "进行中"}`;
-    if (secondary) secondary.textContent = room.is_player ? "轮到你落子" : "观众视角";
+    if (secondary) secondary.innerHTML = boardTurnIndicator(game, turnLabel);
     if (room.game_type === "othello" && bal) {
       const black = Number(game.black_count ?? 2);
       const white = Number(game.white_count ?? 2);
@@ -2127,6 +2216,20 @@
     room.bot_chat_typing = Boolean(payload?.bot_chat_typing);
     render();
   }
+
+  // 每秒刷新棋类 HUD 的回合倒计时与落子指示（不重绘棋盘，仅更新文本）
+  window.setInterval(() => {
+    const HUD_GAMES = ["gomoku", "xiangqi", "tictactoe", "othello", "weiqi", "connect4"];
+    if (!room || !HUD_GAMES.includes(room.game_type)) return;
+    const secondary = document.getElementById("boardHudSecondary");
+    if (!secondary || secondary.hidden) return;
+    const game = room.game || {};
+    if (!Number(game.move_count || 0)) return;
+    const turnLabel = game.turn === "red" ? "红方" : game.turn === "black" ? "黑方"
+      : game.turn === "human" ? "我方" : game.turn === "bot" ? "花火"
+      : game.turn === "X" || game.turn === 1 ? "X" : game.turn === "O" || game.turn === 2 ? "O" : "";
+    secondary.innerHTML = boardTurnIndicator(game, turnLabel);
+  }, 1000);
 
   // 每秒刷新 谁是卧底 setup 阶段倒计时（不用等长轮询）
   window.setInterval(() => {
@@ -2756,6 +2859,8 @@
     // 提子动画按「手数变化」触发，必须在画棋盘之前同步状态
     syncCaptureFx();
     syncXiangqiSeal();
+    syncXiangqiCaptureFx();
+    syncOthelloFlipFx();
     renderBoardHud();
     syncReplayBar();
     // 谁是卧底房间：隐藏通用「玩家/平局/花火」比分（多人语音局不适用），右侧由战绩榜与阶段条接管
@@ -7345,8 +7450,25 @@
       cells[pendingMove.row][pendingMove.column] = pendingMove.color;
       flips.forEach(([row, column]) => { cells[row][column] = pendingMove.color; });
     }
+    // 3D 翻子波浪：沿落子点距离递延启动，形成一圈圈翻面的波浪
+    const flipMap = new Map();
+    othelloFlipAnims.forEach((anim) => flipMap.set(`${anim.row},${anim.col}`, anim));
+    const now = performance.now();
     cells.forEach((row, rowIndex) => row.forEach((color, columnIndex) => {
-      if (color) drawOthelloDisk(rowIndex, columnIndex, color, margin, cell);
+      if (!color) return;
+      const anim = flipMap.get(`${rowIndex},${columnIndex}`);
+      let renderColor = color;
+      let scaleX = 1;
+      if (anim) {
+        const rawT = (now - anim.start) / anim.duration;
+        if (rawT < 0) renderColor = anim.fromColor;
+        else if (rawT < 1) {
+          const t = Math.max(0, Math.min(1, rawT));
+          renderColor = t < 0.5 ? anim.fromColor : anim.toColor;
+          scaleX = Math.max(0.06, Math.abs(Math.cos(t * Math.PI)));
+        }
+      }
+      drawOthelloDisk(rowIndex, columnIndex, renderColor, margin, cell, scaleX);
     }));
     const legal = Array.isArray(room?.game?.legal_moves) ? room.game.legal_moves : [];
     if (!pendingMove && room.status === "active" && room.game.turn === myColor() && room.is_player) {
@@ -7371,10 +7493,16 @@
     }
   }
 
-  function drawOthelloDisk(row, column, color, margin, cell) {
+  function drawOthelloDisk(row, column, color, margin, cell, scaleX = 1) {
     const x = margin + (column + 0.5) * cell;
     const y = margin + (row + 0.5) * cell;
     const radius = cell * 0.39;
+    if (scaleX < 0.999) {
+      context.save();
+      context.translate(x, y);
+      context.scale(Math.max(0.06, scaleX), 1);
+      context.translate(-x, -y);
+    }
     const gradient = context.createRadialGradient(x - radius * 0.3, y - radius * 0.36, radius * 0.08, x, y, radius);
     if (color === 1) {
       gradient.addColorStop(0, "#555b56");
@@ -7390,6 +7518,7 @@
     context.strokeStyle = color === 1 ? "#090c0a" : "#aab2ac";
     context.lineWidth = 1.5;
     context.stroke();
+    if (scaleX < 0.999) context.restore();
   }
 
   function othelloFlips(cells, row, column, color) {
@@ -7625,6 +7754,12 @@
   let xiangqiSealFadeTimer = null;
   let lastXiangqiSealKey = "";
   let replayOverride = null;  // 终局复盘当前步的盘面覆盖（null 表示显示实时盘面）
+  let xiangqiPrevBoard = null;    // 上一帧棋盘，用于检测吃子
+  let xiangqiCaptureFx = null;    // 吃子冲击波动画状态
+  let xiangqiCaptureRaf = 0;      // 冲击波动画帧句柄
+  let othelloPrevBoard = null;    // 黑白棋上一帧棋盘，用于检测翻子
+  let othelloFlipAnims = [];      // 翻子波浪动画（每个子带波浪延迟）
+  let othelloFlipRaf = 0;
 
   function boardCells() {
     if (replayOverride && Array.isArray(replayOverride.board)) return replayOverride.board;
@@ -7720,6 +7855,138 @@
         seal.classList.remove("is-fading");
       }, 420);
     }, holdMs);
+  }
+
+  // ===== 象棋吃子检测：对比前后棋盘，找出被吃子的落点触发红金冲击波 =====
+  // ===== 黑白棋翻子波浪检测：对比前后棋盘，按距落子点距离递延翻面 =====
+  function syncOthelloFlipFx() {
+    if (room?.game_type !== "othello") { othelloPrevBoard = null; othelloFlipAnims = []; return; }
+    const board = room?.game?.board;
+    if (!Array.isArray(board)) return;
+    const snapshot = board.map((row) => Array.isArray(row) ? row.slice() : []);
+    const prev = othelloPrevBoard;
+    othelloPrevBoard = snapshot;
+    if (!prev || prev.length !== snapshot.length || isLiteEffects()) return;
+    const changed = [];
+    for (let r = 0; r < snapshot.length; r += 1) {
+      for (let c = 0; c < (snapshot[r]?.length || 0); c += 1) {
+        if (prev[r]?.[c] && snapshot[r]?.[c] && prev[r][c] !== snapshot[r][c]) {
+          changed.push({ row: r, col: c, fromColor: prev[r][c], toColor: snapshot[r][c] });
+        }
+      }
+    }
+    if (!changed.length) return;
+    const lastMove = Array.isArray(room?.game?.last_move) ? room.game.last_move : null;
+    const originRow = lastMove ? lastMove[0] : 3.5;
+    const originCol = lastMove ? lastMove[1] : 3.5;
+    const now = performance.now();
+    othelloFlipAnims = changed.map((ch) => {
+      const dist = Math.hypot(ch.row - originRow, ch.col - originCol);
+      return { ...ch, start: now + Math.min(dist * 42, 260), duration: 360 };
+    });
+    if (!othelloFlipRaf) {
+      const step = () => {
+        othelloFlipRaf = 0;
+        if (room?.game_type !== "othello") { othelloFlipAnims = []; return; }
+        drawBoard();
+        const maxEnd = othelloFlipAnims.reduce((m, a) => Math.max(m, a.start + a.duration), 0);
+        if (performance.now() < maxEnd) othelloFlipRaf = window.requestAnimationFrame(step);
+        else { othelloFlipAnims = []; drawBoard(); }
+      };
+      othelloFlipRaf = window.requestAnimationFrame(step);
+    }
+  }
+
+  function syncXiangqiCaptureFx() {
+    if (room?.game_type !== "xiangqi") { xiangqiPrevBoard = null; xiangqiCaptureFx = null; return; }
+    const board = room?.game?.board;
+    if (!Array.isArray(board)) return;
+    const snapshot = board.map((row) => Array.isArray(row) ? row.slice() : []);
+    const prev = xiangqiPrevBoard;
+    xiangqiPrevBoard = snapshot;
+    if (!prev || prev.length !== snapshot.length || isLiteEffects()) return;
+    // 找出上一帧有子、这一帧空掉的格子（被吃的位置）
+    const eaten = [];
+    for (let r = 0; r < snapshot.length; r += 1) {
+      for (let c = 0; c < (snapshot[r]?.length || 0); c += 1) {
+        const before = prev[r]?.[c];
+        const after = snapshot[r]?.[c];
+        if (before && before !== "." && (!after || after === ".")) eaten.push([r, c]);
+      }
+    }
+    if (!eaten.length) return;
+    const [row, col] = eaten[0];
+    const captured = prev[row][col];
+    const major = "rncRNC".includes(String(captured));
+    const sparks = Array.from({ length: 9 }, (_, i) => ({
+      angle: (Math.PI * 2 * i) / 9 + (i % 2) * 0.18,
+      speed: 0.42 + (i % 3) * 0.16,
+      len: 0.12 + (i % 2) * 0.08,
+      gold: i % 3 === 0,
+    }));
+    xiangqiCaptureFx = { row, col, major, sparks, start: performance.now(), duration: 620 };
+    if (!xiangqiCaptureRaf) {
+      const step = () => {
+        xiangqiCaptureRaf = 0;
+        if (room?.game_type !== "xiangqi") return;
+        drawBoard();
+        if (xiangqiCaptureFx && performance.now() - xiangqiCaptureFx.start < xiangqiCaptureFx.duration) {
+          xiangqiCaptureRaf = window.requestAnimationFrame(step);
+        } else {
+          xiangqiCaptureFx = null;
+          drawBoard();
+        }
+      };
+      xiangqiCaptureRaf = window.requestAnimationFrame(step);
+    }
+  }
+
+  function drawXiangqiCaptureFx(marginX, marginY, gapX, gapY) {
+    if (!xiangqiCaptureFx || isLiteEffects()) return;
+    const fx = xiangqiCaptureFx;
+    const t = Math.max(0, Math.min(1, (performance.now() - fx.start) / fx.duration));
+    const [dr, dc] = displayPoint(fx.row, fx.col);
+    const cx = marginX + dc * gapX;
+    const cy = marginY + dr * gapY;
+    const easeOut = 1 - Math.pow(1 - t, 3);
+    const alpha = Math.max(0, 1 - t);
+    context.save();
+    if (t < 0.35) {
+      const flashAlpha = (1 - t / 0.35) * 0.52;
+      const flashGrad = context.createRadialGradient(cx, cy, 4, cx, cy, gapX * 0.72);
+      flashGrad.addColorStop(0, `rgba(255, 236, 179, ${flashAlpha})`);
+      flashGrad.addColorStop(0.55, `rgba(239, 68, 68, ${flashAlpha * 0.7})`);
+      flashGrad.addColorStop(1, "rgba(239, 68, 68, 0)");
+      context.fillStyle = flashGrad;
+      context.beginPath(); context.arc(cx, cy, gapX * 0.72, 0, Math.PI * 2); context.fill();
+    }
+    context.beginPath();
+    context.arc(cx, cy, gapX * (0.28 + easeOut * (fx.major ? 0.92 : 0.74)), 0, Math.PI * 2);
+    context.strokeStyle = `rgba(239, 68, 68, ${alpha * 0.92})`;
+    context.lineWidth = 4.5 * (1 - t * 0.55);
+    context.shadowColor = "rgba(239, 68, 68, 0.75)";
+    context.shadowBlur = 12;
+    context.stroke();
+    context.beginPath();
+    context.arc(cx, cy, gapX * (0.18 + easeOut * 0.56), 0, Math.PI * 2);
+    context.strokeStyle = `rgba(240, 185, 91, ${alpha * 0.9})`;
+    context.lineWidth = 2.4 * (1 - t * 0.4);
+    context.shadowBlur = 0;
+    context.stroke();
+    context.lineCap = "round";
+    fx.sparks.forEach((sp) => {
+      const dist = easeOut * sp.speed * gapX;
+      const x1 = cx + Math.cos(sp.angle) * dist;
+      const y1 = cy + Math.sin(sp.angle) * dist;
+      const len = sp.len * gapX * (1 - t * 0.6);
+      context.beginPath();
+      context.moveTo(x1, y1);
+      context.lineTo(x1 + Math.cos(sp.angle) * len, y1 + Math.sin(sp.angle) * len);
+      context.strokeStyle = sp.gold ? `rgba(253, 224, 71, ${alpha})` : `rgba(248, 113, 113, ${alpha})`;
+      context.lineWidth = sp.gold ? 2.6 : 2.2;
+      context.stroke();
+    });
+    context.restore();
   }
 
   function syncXiangqiSeal() {
@@ -8009,13 +8276,28 @@
     }
 
     const cells = boardCells().map((row) => Array.isArray(row) ? row.slice() : row);
-    if (pendingMove?.kind === "xiangqi") {
-      cells[pendingMove.to_row][pendingMove.to_column] = cells[pendingMove.from_row][pendingMove.from_column];
-      cells[pendingMove.from_row][pendingMove.from_column] = ".";
+    // 修：Bot 思考期间轮询可能回传「源格已空」的局面，盲目搬空源格会让刚走的棋子消失。
+    // 仅当局面尚未步进（move_count 未超过提交时）才叠加乐观位置，且棋子优先用提交时快照。
+    const xqPendingNotCommitted = Boolean(
+      !replayOverride
+      && pendingMove?.kind === "xiangqi"
+      && Number(room?.game?.move_count || 0) <= Number(pendingMove.baseMoveCount ?? -1)
+    );
+    if (xqPendingNotCommitted) {
+      const srcPiece = cells[pendingMove.from_row]?.[pendingMove.from_column];
+      const movedPiece = (srcPiece && srcPiece !== ".") ? srcPiece : (pendingMove.piece || "");
+      if (movedPiece && movedPiece !== ".") {
+        cells[pendingMove.to_row][pendingMove.to_column] = movedPiece;
+        cells[pendingMove.from_row][pendingMove.from_column] = ".";
+      }
     }
+    const checkedSide = (!room?.game?.winner && !room?.game?.draw && !replayOverride)
+      ? (isXiangqiSideInCheck(cells, "red") ? "red" : isXiangqiSideInCheck(cells, "black") ? "black" : "")
+      : "";
     cells.forEach((row, modelRow) => row.forEach((piece, modelColumn) => {
-      if (piece !== ".") drawXiangqiPiece(modelRow, modelColumn, piece, marginX, marginY, gapX, gapY);
+      if (piece !== ".") drawXiangqiPiece(modelRow, modelColumn, piece, marginX, marginY, gapX, gapY, checkedSide);
     }));
+    drawXiangqiCaptureFx(marginX, marginY, gapX, gapY);
     const lastMove = pendingMove?.kind === "xiangqi"
       ? [pendingMove.from_row, pendingMove.from_column, pendingMove.to_row, pendingMove.to_column]
       : room?.game?.last_move;
@@ -8034,11 +8316,26 @@
     }
   }
 
-  function drawXiangqiPiece(modelRow, modelColumn, piece, marginX, marginY, gapX, gapY) {
+  function drawXiangqiPiece(modelRow, modelColumn, piece, marginX, marginY, gapX, gapY, checkedSide = "") {
     const palette = getGamePalette("xiangqi");
     const [row, column] = displayPoint(modelRow, modelColumn);
     const x = marginX + column * gapX;
     const y = marginY + row * gapY;
+    const radius = Math.min(gapX, gapY) * 0.39;
+    // 帅/将被将军时的朱红警示光环；终局胜方金环、负方红环
+    const isCheckedGeneral = (checkedSide === "red" && piece === "K") || (checkedSide === "black" && piece === "k");
+    const isWinningGeneral = room?.game?.winner && ((room.game.winner === "red" && piece === "K") || (room.game.winner === "black" && piece === "k"));
+    if (isCheckedGeneral || (room?.game?.winner && (piece === "K" || piece === "k"))) {
+      context.save();
+      context.beginPath();
+      context.arc(x, y, radius + 7, 0, Math.PI * 2);
+      context.strokeStyle = isWinningGeneral ? "#f0b95b" : "#ef4444";
+      context.lineWidth = 4.2;
+      context.shadowColor = isWinningGeneral ? "rgba(240,185,91,.9)" : "rgba(239,68,68,.92)";
+      context.shadowBlur = isCheckedGeneral ? 18 + Math.sin(performance.now() / 180) * 5 : 16;
+      context.stroke();
+      context.restore();
+    }
     const isRed = piece === piece.toUpperCase();
     const labels = {
       K: "帅", A: "仕", B: "相", N: "马", R: "车", C: "炮", P: "兵",
@@ -8427,8 +8724,11 @@
       ));
       if (move) {
         busy = true;
+        const xqBoard = room?.game?.board || [];
         pendingMove = {
           kind: "xiangqi", from_row: move[0], from_column: move[1], to_row: move[2], to_column: move[3],
+          piece: xqBoard[move[0]]?.[move[1]] || "",
+          baseMoveCount: Number(room?.game?.move_count || 0),
         };
         selectedPiece = null;
         render();

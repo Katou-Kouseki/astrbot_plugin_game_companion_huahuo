@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.21"
+    assert metadata["version"] == "0.7.22"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2928,3 +2928,29 @@ def test_party_speech_guards_stale_game() -> None:
     manager = (ROOT / "room_manager.py").read_text(encoding="utf-8")
     assert "expected_game=game" in main
     assert "expected_game is not None and room.game is not expected_game" in manager
+
+
+def test_board_visual_effects_are_wired() -> None:
+    """木纹棋盘、象棋吃子冲击波、黑白棋翻子波浪、将军光环与 HUD 倒计时的前端契约。"""
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    # 木纹棋盘：默认开启 + 外观开关
+    assert 'const BOARD_WOOD_KEY = "game-companion:board-wood"' in app
+    assert "function getWoodPattern(" in app
+    assert "boardWoodEnabled = loadBoardWood()" in app
+    assert 'id="boardWoodToggle"' in html
+    # 象棋吃子冲击波 + 帅将警示光环
+    assert "function syncXiangqiCaptureFx(" in app
+    assert "function drawXiangqiCaptureFx(" in app
+    assert "isCheckedGeneral ||" in app
+    # 黑白棋 3D 翻子波浪
+    assert "function syncOthelloFlipFx(" in app
+    assert "othelloFlipAnims.forEach" in app
+    # 棋盘 HUD 倒计时 + 落子指示
+    assert "function boardTurnIndicator(" in app
+    assert "hud-countdown" in app
+    assert "@keyframes hud-pulse" in css
+    # 井字棋霓虹描边
+    assert ".board-stage.tictactoe" in css
+    assert "--gc-accent-glow" in css
