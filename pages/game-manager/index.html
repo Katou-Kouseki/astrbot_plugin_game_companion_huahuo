@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#050916" />
   <title>游戏管理台</title>
   <link rel="stylesheet" href="./manager.css" />
 </head>
@@ -21,6 +22,12 @@
         <span id="serviceBadge" class="service-badge">检查中</span>
         <button id="tunnelAction" class="secondary-button" type="button" disabled>
           <i data-lucide="radio-tower"></i><span>临时公网访问</span>
+        </button>
+        <button id="perfToggle" class="icon-button" type="button" title="切换精简模式（关闭光效与重动画）" aria-label="切换精简模式" aria-pressed="false">
+          <i id="perfToggleIcon" data-lucide="sparkles"></i>
+        </button>
+        <button id="themeToggle" class="icon-button" type="button" title="切换古星图手卷浅色主题" aria-label="切换明暗主题" aria-pressed="false">
+          <i id="themeToggleIcon" data-lucide="moon"></i>
         </button>
         <button id="refreshAction" class="icon-button" type="button" title="刷新" aria-label="刷新">
           <i data-lucide="refresh-cw"></i>

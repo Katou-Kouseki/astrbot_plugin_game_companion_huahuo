@@ -177,14 +177,20 @@
         <span id="roomStatus">正在进入房间</span>
         <code id="roomId"></code>
       </div>
-      <div class="top-actions" aria-label="外观工具">
-        <button id="themeToggle" type="button" class="icon-btn" title="切换夜间/白天模式" aria-label="切换主题">
+      <div class="top-actions" aria-label="玩法与外观工具">
+        <button id="guideButton" type="button" class="text-icon-btn" title="查看当前游戏玩法介绍与规则" aria-label="当前游戏玩法介绍">
+          <i data-lucide="book-open"></i><span>玩法</span>
+        </button>
+        <button id="replaySkyBtn" type="button" class="text-icon-btn" title="重播观星台开屏与当前游戏星座" aria-label="重播观星台开屏" hidden>
+          <i data-lucide="telescope"></i><span>观星</span>
+        </button>
+        <button id="perfToggle" type="button" class="icon-btn" title="切换精简模式（关闭光效与重动画）" aria-label="切换精简模式" aria-pressed="false">
+          <i id="perfToggleIcon" data-lucide="sparkles"></i>
+        </button>
+        <button id="themeToggle" type="button" class="icon-btn" title="切换古星图手卷浅色主题" aria-label="切换主题">
           <i id="themeIcon" data-lucide="moon"></i>
         </button>
-        <button id="replaySkyBtn" type="button" class="icon-btn" title="重播观星台开屏" aria-label="重播观星台开屏" hidden>
-          <i data-lucide="telescope"></i>
-        </button>
-        <button id="appearanceBtn" type="button" class="icon-btn" title="外观设置（背景/模糊度）" aria-label="外观设置">
+        <button id="appearanceBtn" type="button" class="icon-btn" title="外观设置（背景/模糊度/皮肤）" aria-label="外观设置">
           <i data-lucide="palette"></i>
         </button>
       </div>
@@ -3381,13 +3387,13 @@
 
         <div class="panel-group">
           <div class="panel-row">
-            <span class="switch-label">观星台皮肤（可选）</span>
+            <span class="switch-label">星光观星台（关闭则为花火经典）</span>
             <label class="switch">
               <input id="starlightSkin" type="checkbox" />
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
           </div>
-          <p class="panel-hint">开启后换成深蓝星空与黄铜刻度样式；关闭时保持花火现有外观。</p>
+          <p class="panel-hint">默认开启：深靛蓝星空 × 雕花黄铜暗色，点顶栏月亮可切到古星图手卷羊皮纸昼间；关闭则回到花火经典外观。</p>
         </div>
 
         <div class="panel-group">
@@ -3637,6 +3643,24 @@
           </button>
         </footer>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="gameGuideDialog" class="gc-modal guide-modal" aria-label="游戏玩法介绍">
+    <div class="gc-modal-box guide-modal-box">
+      <header class="gc-modal-header">
+        <div>
+          <span id="guideModalKicker" class="label">星穹手卷 · 玩法指南</span>
+          <h2 id="guideModalTitle">游戏玩法介绍</h2>
+        </div>
+        <button id="guideClose" class="icon-btn" type="button" title="关闭" aria-label="关闭玩法介绍">
+          <i data-lucide="x"></i>
+        </button>
+      </header>
+      <div id="guideBody" class="guide-body"></div>
+      <footer class="gc-modal-footer guide-footer">
+        <button id="guideDoneBtn" class="primary-action" type="button">我知道了，开始对局</button>
+      </footer>
     </div>
   </dialog>
 

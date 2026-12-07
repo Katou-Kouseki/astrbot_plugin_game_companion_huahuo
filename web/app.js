@@ -423,8 +423,12 @@
      ============================================================ */
   const THEME_KEY = "game-companion:theme";
   const APPEARANCE_KEY = "game-companion:appearance";
-  // 可选观星台皮肤：默认关闭，保留花火现有外观；开启后按需加载上游星空样式与动画。
+  // 双主题皮肤：默认开启星光观星台；关闭后回到花火经典外观。
   const SKIN_KEY = "game-companion:skin";
+  // 精简/华丽模式：服务端 lite_ui_default 给默认值，用户顶栏切换后覆盖并记住。
+  const PERF_KEY = "game-companion:perf";
+  let explicitPerfChoice = null;
+  let currentPerf = "full";
   let starlightAssetsLoaded = false;
   // 棋盘背景：只换棋盘底色（图片垫在网格线下面），棋子和线照旧。
   const BOARD_BG_KEY = "game-companion:board-bg";
@@ -585,9 +589,8 @@
   function loadTheme() {
     const saved = readPreference(THEME_KEY);
     if (saved === "light" || saved === "dark") return saved;
-    // 首次：跟随系统
-    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
-    return "light";
+    // 首次进入默认深靛蓝观星台，顶栏月亮可切到古星图手卷羊皮纸昼间。
+    return "dark";
   }
 
   function applyTheme(theme) {
@@ -595,16 +598,42 @@
     // 观星台日间/夜间配色挂 html[data-theme]，canvas 与 CSS 必须一起切
     document.documentElement.dataset.theme = theme;
     window.StarlightSky?.setTheme?.(theme);
-    const iconEl = document.getElementById("themeIcon");
-    if (iconEl) {
-      iconEl.setAttribute("data-lucide", theme === "dark" ? "sun" : "moon");
-      icons();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#050916" : "#f1eadb");
+    const themeToggle = document.getElementById("themeToggle");
+    if (themeToggle) {
+      themeToggle.setAttribute(
+        "title",
+        theme === "dark" ? "切换古星图手卷浅色主题" : "切换星光观星台深色主题"
+      );
     }
+    setButtonIcon(themeToggle, theme === "dark" ? "sun" : "moon");
     render();
   }
 
   function saveTheme(theme) {
     writePreference(THEME_KEY, theme);
+  }
+
+  function applyPerfMode(mode, persist = false) {
+    currentPerf = mode === "lite" ? "lite" : "full";
+    if (currentPerf === "lite") document.documentElement.dataset.perf = "lite";
+    else delete document.documentElement.dataset.perf;
+    if (persist) {
+      explicitPerfChoice = currentPerf;
+      writePreference(PERF_KEY, currentPerf);
+    }
+    const btn = document.getElementById("perfToggle");
+    if (btn) {
+      const lite = currentPerf === "lite";
+      const label = lite ? "切换华丽模式（开启完整动效）" : "切换精简模式（关闭光效与重动画）";
+      btn.setAttribute("aria-pressed", lite ? "true" : "false");
+      btn.setAttribute("title", label);
+      btn.setAttribute("aria-label", label);
+      setButtonIcon(btn, lite ? "zap" : "sparkles");
+    }
+    window.StarlightSky?.setLite?.(currentPerf === "lite");
+    render();
   }
 
   let starlightCssEl = null;
@@ -626,7 +655,7 @@
     const replay = document.getElementById("replaySkyBtn");
     if (replay) replay.hidden = false;
     if (starlightAssetsLoaded) {
-      window.StarlightSky?.setLite?.(false);
+      window.StarlightSky?.setLite?.(currentPerf === "lite");
       syncStarlight();
       return;
     }
@@ -649,6 +678,7 @@
     starlightScriptEl.defer = true;
     starlightScriptEl.onload = () => {
       starlightAssetsLoaded = true;
+      window.StarlightSky?.setLite?.(currentPerf === "lite");
       syncStarlight();
     };
     starlightScriptEl.onerror = () => {
@@ -781,7 +811,10 @@
     // 先应用主题，再应用背景（背景需要知道暗色/亮色）
     applyTheme(theme);
     applyAppearance();
-    applySkin(readPreference(SKIN_KEY) === "1");
+    const savedPerf = readPreference(PERF_KEY);
+    if (savedPerf === "lite" || savedPerf === "full") explicitPerfChoice = savedPerf;
+    applyPerfMode(explicitPerfChoice || "full");
+    applySkin(readPreference(SKIN_KEY) !== "0");
     // 棋盘背景与主题无关，但要在首次绘制前准备好图片
     applyBoardBackdrop();
   }
@@ -821,11 +854,42 @@
       });
     }
 
-    const replaySky = document.getElementById("replaySkyBtn");
-    if (replaySky) {
-      replaySky.addEventListener("click", () => {
-        if (room) window.StarlightSky?.syncRoom?.(room, { forceIntro: true });
+    const perfToggle = document.getElementById("perfToggle");
+    if (perfToggle) {
+      perfToggle.addEventListener("click", () => {
+        const next = currentPerf === "lite" ? "full" : "lite";
+        applyPerfMode(next, true);
+        showToast(next === "lite" ? "已切换为精简模式（关闭光效与重动画）" : "已切换为华丽模式（开启完整动效）");
       });
+    }
+
+    // 观星台脚本自带完整玩法手卷；花火经典模式下用现有规则数据兜底。
+    const guideDialog = document.getElementById("gameGuideDialog");
+    const guideButton = document.getElementById("guideButton");
+    if (guideButton && guideDialog) {
+      guideButton.addEventListener("click", () => {
+        if (starlightAssetsLoaded) return;
+        const key = (room && room.game_type) || "";
+        const meta = UC_GAME_META[key] || { name: GAME_LABELS[key] || "当前玩法", rules: [] };
+        const kicker = document.getElementById("guideModalKicker");
+        const title = document.getElementById("guideModalTitle");
+        const body = document.getElementById("guideBody");
+        if (kicker) kicker.textContent = "花火手卷 · 玩法指南";
+        if (title) title.textContent = meta.name || "当前玩法";
+        if (body) {
+          body.textContent = "";
+          const list = document.createElement("ul");
+          (meta.rules || []).forEach((rule) => {
+            const li = document.createElement("li");
+            li.textContent = rule;
+            list.appendChild(li);
+          });
+          body.appendChild(list);
+        }
+        guideDialog.showModal();
+      });
+      document.getElementById("guideClose")?.addEventListener("click", () => guideDialog.close());
+      document.getElementById("guideDoneBtn")?.addEventListener("click", () => guideDialog.close());
     }
 
     const bgEnabled = document.getElementById("bgEnabled");
@@ -983,6 +1047,16 @@
 
   function icons() {
     if (window.lucide?.createIcons) window.lucide.createIcons();
+  }
+
+  // lucide.createIcons() 会把 <i> 换成 <svg>，原 id 随之消失；切换图标时要重建节点。
+  function setButtonIcon(button, name) {
+    if (!button) return;
+    button.querySelectorAll("svg, i[data-lucide]").forEach((node) => node.remove());
+    const icon = document.createElement("i");
+    icon.setAttribute("data-lucide", name);
+    button.prepend(icon);
+    icons();
   }
 
   function endpoint(action, query = "") {
@@ -1867,12 +1941,19 @@
         "trusted_browser_active",
         "trusted_browser_expires_at",
         "trusted_browser_ttl_days",
+        "lite_ui_default",
       ].forEach((key) => {
         if (nextRoom[key] === undefined) nextRoom[key] = room[key];
       });
     }
     nextRoom._snapshot_local_ms = Date.now();
     room = nextRoom;
+    if (explicitPerfChoice === null) {
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const serverLite = nextRoom.lite_ui_default === true || reduceMotion;
+      applyPerfMode(serverLite ? "lite" : "full");
+      explicitPerfChoice = currentPerf;
+    }
   }
 
   // 快照指纹一致（服务端判定「内容没变」）时的轻量更新：

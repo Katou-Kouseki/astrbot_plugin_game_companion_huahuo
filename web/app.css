@@ -90,6 +90,16 @@
   display: none !important;
 }
 
+/* 精简模式：关掉毛玻璃与空闲动画，照顾低配 VPS 与移动端 */
+html[data-perf="lite"] *,
+html[data-perf="lite"] *::before,
+html[data-perf="lite"] *::after {
+  backdrop-filter: none !important;
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+}
+
 /* 观星台根节点默认隐藏。CSP 的 style-src 'self' 禁止内联 style 属性，
    因此统一用 hidden 属性控制，避免房间页面被观星台节点遮挡成白屏。 */
 #starlightLayerRoot[hidden] {
@@ -261,6 +271,31 @@ h1 { margin: 1px 0 0; font-size: 22px; line-height: 1.1; color: var(--text-stron
   margin: 0;
   flex-shrink: 0;
 }
+.text-icon-btn {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.text-icon-btn:hover { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+.text-icon-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+.text-icon-btn[hidden] { display: none !important; }
+
+.guide-body { max-height: min(62vh, 560px); overflow: auto; padding: 4px 2px; color: var(--text); line-height: 1.75; }
+.guide-body h3 { margin: 18px 0 8px; font-size: 16px; }
+.guide-body p, .guide-body li { font-size: 14px; }
+.guide-body ul { margin: 8px 0; padding-left: 20px; }
+.guide-body .guide-hero { margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.guide-footer { display: flex; justify-content: flex-end; }
+
 .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #a2aaa5; }
 .connection-dot.online { background: #2b8a5b; }
 .connection-dot.error { background: #b54a40; }

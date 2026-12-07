@@ -1909,6 +1909,9 @@ class GameRoomServer:
         # 提案过期是惰性的：这里顺手清一次，前端下一次轮询就看不到僵尸倒计时
         if self.manager.prune_game_vote(room):
             snapshot["game_vote"] = None
+        snapshot["lite_ui_default"] = bool(
+            getattr(self.plugin, "lite_ui_mode", False)
+        )
         snapshot["game_vote_enabled"] = bool(self.manager.game_vote_enabled)
         snapshot["game_vote_allow_while_playing"] = bool(
             self.manager.game_vote_allow_while_playing

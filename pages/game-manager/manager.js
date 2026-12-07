@@ -8,6 +8,9 @@
   const promptDialog = document.getElementById("promptDialog");
   const statsEditorDialog = document.getElementById("statsEditorDialog");
   const toast = document.getElementById("toast");
+  const THEME_KEY = "game-companion:theme";
+  const PERF_KEY = "game-companion:perf";
+  let perfServerApplied = false;
   const gameOptions = [
     ["gomoku", "五子棋"],
     ["xiangqi", "中国象棋"],
@@ -87,6 +90,15 @@
 
   function icons() {
     if (window.lucide?.createIcons) window.lucide.createIcons();
+  }
+
+  function setButtonIcon(button, name) {
+    if (!button) return;
+    button.querySelectorAll("svg, i[data-lucide]").forEach((node) => node.remove());
+    const icon = document.createElement("i");
+    icon.setAttribute("data-lucide", name);
+    button.prepend(icon);
+    icons();
   }
 
   function showToast(message) {
@@ -635,7 +647,62 @@
       : limitLabel(data.limits?.private);
   }
 
+  function applyTheme(theme, persist = false) {
+    const normalized = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = normalized;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", normalized === "light" ? "#efe6d2" : "#050916");
+    const toggle = document.getElementById("themeToggle");
+    if (toggle) {
+      toggle.setAttribute("aria-pressed", normalized === "light" ? "true" : "false");
+      toggle.title = normalized === "light" ? "切换星光观星台深色主题" : "切换古星图手卷浅色主题";
+      setButtonIcon(toggle, normalized === "light" ? "sun" : "moon");
+    }
+    if (persist) writePreference(THEME_KEY, normalized);
+  }
+
+  function applyPerfMode(mode, persist = false) {
+    const normalized = mode === "lite" ? "lite" : "full";
+    if (normalized === "lite") document.documentElement.dataset.perf = "lite";
+    else delete document.documentElement.dataset.perf;
+    const toggle = document.getElementById("perfToggle");
+    if (toggle) {
+      const lite = normalized === "lite";
+      const label = lite ? "切换华丽模式（开启完整动效）" : "切换精简模式（关闭光效与重动画）";
+      toggle.setAttribute("aria-pressed", lite ? "true" : "false");
+      toggle.title = label;
+      toggle.setAttribute("aria-label", label);
+      toggle.classList.toggle("is-lite-active", lite);
+      setButtonIcon(toggle, lite ? "zap" : "sparkles");
+    }
+    if (persist) writePreference(PERF_KEY, normalized);
+  }
+
+  function isPerfChosen() {
+    const saved = readPreference(PERF_KEY);
+    return saved === "lite" || saved === "full";
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(next, true);
+    try { icons(); } catch (_e) { /* ignore */ }
+    showToast(next === "light" ? "已切换为古星图手卷" : "已切换为星光观星台");
+  }
+
+  function togglePerf() {
+    const next = document.documentElement.dataset.perf === "lite" ? "full" : "lite";
+    applyPerfMode(next, true);
+    try { icons(); } catch (_e) { /* ignore */ }
+    showToast(next === "lite" ? "已切换为精简模式" : "已切换为华丽模式");
+  }
+
   function renderService(data) {
+    if (!perfServerApplied && !isPerfChosen() && data.server?.lite_ui_mode === true) {
+      perfServerApplied = true;
+      applyPerfMode("lite");
+      try { icons(); } catch (_e) { /* ignore */ }
+    }
     const badge = document.getElementById("serviceBadge");
     const action = document.getElementById("tunnelAction");
     tunnel = data.tunnel || {};
@@ -3115,6 +3182,12 @@
   // 三段初始化互相隔离：图标库没加载、DOM 被改动、浏览器禁了某个 API，都只
   // 影响它自己那一块，不能让房间列表和轮询一起停摆——否则整页看起来就是
   // 「什么都没加载、什么都点不了」，很难从现象反推原因。
+  try {
+    applyTheme(readPreference(THEME_KEY) === "light" ? "light" : "dark");
+    applyPerfMode(isPerfChosen() ? readPreference(PERF_KEY) : "full");
+    document.getElementById("themeToggle")?.addEventListener("click", toggleTheme);
+    document.getElementById("perfToggle")?.addEventListener("click", togglePerf);
+  } catch (error) { console.warn("[管理台] 主题初始化失败", error); }
   try { icons(); } catch (error) { console.warn("[管理台] 图标渲染失败", error); }
   try { renderNewRoomPicker(); } catch (error) { console.warn("[管理台] 玩法下拉渲染失败", error); }
   loadRooms();

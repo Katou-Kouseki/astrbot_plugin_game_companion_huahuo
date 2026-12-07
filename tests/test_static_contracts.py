@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.12"
+    assert metadata["version"] == "0.7.13"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2707,15 +2707,15 @@ def test_turn_panel_does_not_squeeze_think_time() -> None:
     assert "body.dark .difficulty-picker button[data-difficulty=\"nightmare\"].is-active" in css
 
 
-def test_optional_starlight_skin_toggle() -> None:
-    """观星台皮肤是可选外观，默认仍保留花火现有样式。"""
+def test_starlight_skin_toggle() -> None:
+    """观星台双主题默认开启，仍可一键切回花火经典外观。"""
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
     assert 'id="starlightSkin"' in html
-    assert "观星台皮肤（可选）" in html
+    assert "星光观星台（关闭则为花火经典）" in html
     assert 'const SKIN_KEY = "game-companion:skin";' in js
-    assert 'applySkin(readPreference(SKIN_KEY) === "1")' in js
+    assert 'applySkin(readPreference(SKIN_KEY) !== "0")' in js
     assert 'document.body.classList.toggle("skin-starlight", !!enabled)' in js
     assert 'starlightCssEl.href = "../../assets/starlight.css";' in js
     assert 'starlightScriptEl.src = "../../assets/starlight_sky.js";' in js
@@ -2743,6 +2743,44 @@ def test_bot_display_names_use_huahuo() -> None:
     assert ">Bot<" not in html
     assert "射向花火" in html
     assert "客座火花" in guest
+
+
+def test_dual_theme_default_and_lite_ui_contracts() -> None:
+    """玩家端与管理台共用双主题、玩法/观星入口与精简模式默认值。"""
+    schema = json.loads((ROOT / "_conf_schema.json").read_text(encoding="utf-8"))
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    server = (ROOT / "server.py").read_text(encoding="utf-8")
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    sky = (ROOT / "web" / "starlight_sky.js").read_text(encoding="utf-8")
+    manager_html = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
+    manager_css = (ROOT / "pages" / "game-manager" / "manager.css").read_text(encoding="utf-8")
+    manager_js = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
+
+    assert schema["server"]["items"]["lite_ui_mode"]["default"] is False
+    assert 'self.lite_ui_mode = self._cfg_bool("server.lite_ui_mode", False)' in main
+    assert '"lite_ui_mode": self.lite_ui_mode' in main
+    assert 'snapshot["lite_ui_default"]' in server
+
+    for node in ('id="guideButton"', 'id="replaySkyBtn"', 'id="perfToggle"', 'id="gameGuideDialog"'):
+        assert node in html
+    assert ">玩法</span>" in html and ">观星</span>" in html
+    assert 'const PERF_KEY = "game-companion:perf";' in app
+    assert "function applyPerfMode(mode, persist = false)" in app
+    assert 'document.documentElement.dataset.perf = "lite"' in app
+    assert 'nextRoom.lite_ui_default === true' in app
+    assert 'applySkin(readPreference(SKIN_KEY) !== "0")' in app
+
+    assert '[data-theme="light"]' in (ROOT / "web" / "starlight.css").read_text(encoding="utf-8")
+    assert sky.count("C(\n") >= 62
+    assert sky.count("crimson_eclipse") >= 2
+
+    assert 'id="themeToggle"' in manager_html and 'id="perfToggle"' in manager_html
+    assert '[data-theme="dark"]' in manager_css
+    assert '[data-theme="light"]' in manager_css
+    assert 'html[data-perf="lite"]' in manager_css
+    assert 'data.server?.lite_ui_mode === true' in manager_js
+    assert 'document.documentElement.dataset.theme = normalized' in manager_js
 
 
 def test_upstream_new_games_frontend_and_backend_wiring() -> None:

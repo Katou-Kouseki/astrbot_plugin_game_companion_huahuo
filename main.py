@@ -2250,6 +2250,7 @@ class GameCompanionPlugin(Star):
             self._cfg_str("server.external_base_url", "")
         )
         self.auto_quick_tunnel = self._cfg_bool("server.auto_quick_tunnel", True)
+        self.lite_ui_mode = self._cfg_bool("server.lite_ui_mode", False)
         self.cloudflared_path = self._cfg_str("server.cloudflared_path", "")
         self.cloudflared_download_proxy = self._cfg_str(
             "server.cloudflared_download_proxy", ""
@@ -13496,6 +13497,7 @@ class GameCompanionPlugin(Star):
                     "public_base_url": self.public_base_url,
                     "external_base_url": self.external_base_url,
                     "access_host": self.access_host,
+                    "lite_ui_mode": self.lite_ui_mode,
                 },
                 "tunnel": self.quick_tunnel.status(),
                 "xiangqi_engine": self.xiangqi_engine.status(),

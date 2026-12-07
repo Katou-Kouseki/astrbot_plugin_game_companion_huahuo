@@ -276,24 +276,70 @@ dialog footer { justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .primary-button.danger { border-color: var(--red); background: var(--red); }
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(440px, calc(100% - 28px)); padding: 10px 14px; border-radius: 6px; background: #202522; color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 20; }
 
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #1e211f; --surface: #282c29; --surface-alt: #2f3430; --accent: #60b58d; --text: #edf0ed; --muted: #a9b0ab; --line: #414742; --green: #60b58d; --green-soft: #263f34; --red: #e08a80; --red-soft: #442f2d; }
-  th { background: #303531; color: #a9b0ab; }
-  .service-badge, .visitor, .status { background: #343a35; }
-  .icon-button, .secondary-button, .row-button { background: #282c29; }
-  .setting-unit { background: #303531; }
-  /* 下面这些原本写死了浅色值，深色下不是刺眼就是对比不足，单独给一套 */
-  .room-code { color: #e59a8f; }
-  .visitor.player, .status.finished { background: #3c3226; color: #e6b98c; }
-  .visitor-kick:hover { background: rgba(255, 255, 255, .1); }
-  .danger-button, .row-button.danger { border-color: #6d4a46; }
-  /* 主按钮底是浅绿，白字对比不够，换成深色字 */
-  .primary-button { background: #60b58d; border-color: #60b58d; }
-  .primary-button, .primary-button span, .primary-button svg { color: #10251b !important; }
-  .title-icon { background: #60b58d; color: #10251b; }
-  .toast { background: #3a413c; }
-  .activity-bar { background: linear-gradient(180deg, #60b58d, #3f8a68); }
+/* 星光观星台：深靛蓝星空 × 古典雕花黄铜暗色默认 */
+[data-theme="dark"] {
+  --bg: #050916;
+  --surface: #0a1022;
+  --surface-alt: #111a36;
+  --accent: #cfa962;
+  --text: #f1eadb;
+  --muted: #9aa4bd;
+  --line: rgba(207, 169, 98, .28);
+  --green: #cfa962;
+  --green-soft: rgba(207, 169, 98, .12);
+  --red: #e46b58;
+  --red-soft: rgba(228, 107, 88, .16);
+  color-scheme: dark;
 }
+[data-theme="dark"] th { background: #0a1022; color: #bcc3d8; }
+[data-theme="dark"] .service-badge, [data-theme="dark"] .visitor, [data-theme="dark"] .status { background: #111a36; }
+[data-theme="dark"] .icon-button, [data-theme="dark"] .secondary-button, [data-theme="dark"] .row-button { background: #0a1022; }
+[data-theme="dark"] .setting-unit { background: #111a36; }
+[data-theme="dark"] .room-code { color: #f7dfa6; }
+[data-theme="dark"] .visitor.player, [data-theme="dark"] .status.finished { background: #2b2137; color: #f7dfa6; }
+[data-theme="dark"] .visitor-kick:hover { background: rgba(247, 223, 166, .12); }
+[data-theme="dark"] .danger-button, [data-theme="dark"] .row-button.danger { border-color: #8b4a42; }
+[data-theme="dark"] .primary-button { background: #b68a3d; border-color: #cfa962; }
+[data-theme="dark"] .primary-button, [data-theme="dark"] .primary-button span, [data-theme="dark"] .primary-button svg { color: #0a1022 !important; }
+[data-theme="dark"] .title-icon { background: #cfa962; color: #0a1022; }
+[data-theme="dark"] .toast { background: #111a36; color: #f1eadb; }
+[data-theme="dark"] .activity-bar { background: linear-gradient(180deg, #cfa962, #8f6b2d); }
+
+/* 古星图手卷：温润羊皮纸昼间切换 */
+[data-theme="light"] {
+  --bg: #efe6d2;
+  --surface: #fbf6e9;
+  --surface-alt: #f1e7d1;
+  --accent: #8a6a2f;
+  --text: #3a2f1c;
+  --muted: #7a6a4d;
+  --line: #d8c8a6;
+  --green: #8a6a2f;
+  --green-soft: #efe3c6;
+  --red: #a4493f;
+  --red-soft: #f6e9e7;
+  color-scheme: light;
+}
+[data-theme="light"] th { background: #f1e7d1; color: #7a6a4d; }
+[data-theme="light"] .service-badge, [data-theme="light"] .visitor, [data-theme="light"] .status { background: #f1e7d1; }
+[data-theme="light"] .icon-button, [data-theme="light"] .secondary-button, [data-theme="light"] .row-button { background: #fbf6e9; }
+[data-theme="light"] .setting-unit { background: #f1e7d1; }
+[data-theme="light"] .room-code { color: #8a6a2f; }
+[data-theme="light"] .visitor.player, [data-theme="light"] .status.finished { background: #e6d5ad; color: #5a4420; }
+[data-theme="light"] .primary-button { background: #8a6a2f; border-color: #8a6a2f; }
+[data-theme="light"] .title-icon { background: #8a6a2f; color: #fff8e6; }
+[data-theme="light"] .toast { background: #3a2f1c; color: #fff8e6; }
+[data-theme="light"] .activity-bar { background: linear-gradient(180deg, #b68a3d, #8a6a2f); }
+
+/* 精简模式：关掉毛玻璃与空闲动效，照顾低配 VPS / 移动端 */
+html[data-perf="lite"] *, html[data-perf="lite"] *::before, html[data-perf="lite"] *::after {
+  backdrop-filter: none !important;
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+}
+html[data-perf="lite"] .activity-bar { display: none; }
+html[data-perf="lite"] .icon-button.is-lite-active { color: var(--accent); border-color: var(--accent); }
 
 @media (max-width: 720px) {
   .manager-shell { width: calc(100% - 20px); padding-top: 14px; }
