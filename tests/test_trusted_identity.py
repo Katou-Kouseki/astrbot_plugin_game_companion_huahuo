@@ -170,3 +170,41 @@ async def test_manual_binding_can_issue_and_forget_secure_cookie(tmp_path: Path)
     assert server.TRUSTED_BROWSER_COOKIE not in after_forget_response.cookies
     assert after_forget_payload["data"]["room"]["trusted_browser_active"] is False
     assert store.count == 0
+
+
+@pytest.mark.asyncio
+async def test_trusted_cookie_also_recognizes_qq_in_admin_room(tmp_path: Path) -> None:
+    """管理台房间不发绑定码，但已经记住身份的浏览器仍应自动获得身份。"""
+    manager = RoomManager()
+    store = TrustedIdentityStore(tmp_path / "trusted_browsers.json")
+    device_token, _identity = await store.issue("10001", "测试玩家")
+    server = make_server(manager, store)
+    room = await manager.create_room(
+        source="private",
+        session_id="aiocqhttp:private:10001",
+        platform="aiocqhttp",
+        group_id="",
+        creator_qq="10001",
+        creator_name="创建者",
+        admin_room=True,
+        difficulty="normal",
+    )
+
+    async with TestClient(TestServer(server._build_app())) as client:
+        response = await client.post(
+            f"/api/room/{room.access_token}/join",
+            json={"visitor_token": ""},
+            headers={
+                "Origin": str(client.make_url("/")).rstrip("/"),
+                "Cookie": f"{server.TRUSTED_BROWSER_COOKIE}={device_token}",
+            },
+        )
+        payload = await response.json()
+
+    assert response.status == 200
+    snapshot = payload["data"]["room"]
+    assert snapshot["admin_room"] is True
+    assert snapshot["player_confirmed"] is True
+    assert snapshot["trusted_browser_active"] is True
+    assert snapshot["visitor_display_name"] == "测试玩家"
+    assert snapshot["identity_token"] == ""

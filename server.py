@@ -946,7 +946,10 @@ class GameRoomServer:
         visitor_token = str(payload.get("visitor_token") or "")
         await self.manager.require_visitor_identity(room, visitor_token)
         await self.manager.start_game(
-            room, visitor_token, str(payload.get("side") or "human_black")
+            room,
+            visitor_token,
+            str(payload.get("side") or "human_black"),
+            board_id=str(payload.get("board_id") or ""),
         )
         self._log_room_op(room, "room_start", "开始对局", visitor_token)
         return self._response({"room": self._room_payload(room, visitor_token)})

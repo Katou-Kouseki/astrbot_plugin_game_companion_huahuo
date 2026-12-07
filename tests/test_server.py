@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 from astrbot_plugin_game_companion_huahuo.blackjack import BlackjackCard, BlackjackGame
+from astrbot_plugin_game_companion_huahuo.connect4 import Connect4Game
 from astrbot_plugin_game_companion_huahuo.models import _visitor_uid
 from astrbot_plugin_game_companion_huahuo.pig_dice import PigDiceGame
 from astrbot_plugin_game_companion_huahuo.room_manager import RoomManager
@@ -437,3 +438,71 @@ async def test_pig_dice_endpoint_never_accepts_a_client_supplied_roll(
     game = payload["data"]["room"]["game"]
     assert game["last_roll"] == 5
     assert game["turn_total"] == 5
+
+
+async def _confirmed_admin_room(server: GameRoomServer, game_type: str):
+    room = await server.manager.create_room(
+        source="private",
+        session_id=f"aiocqhttp:private:{game_type}",
+        platform="aiocqhttp",
+        group_id="",
+        creator_qq="10001",
+        creator_name="创建者",
+        admin_room=True,
+        game_type=game_type,
+        difficulty="normal",
+    )
+    visitor = await server.manager.join(room)
+    async with room.lock:
+        server.manager._confirm_visitor_identity(
+            room, visitor, "10001", "创建者", allow_trusted_enrollment=False
+        )
+    return room, visitor
+
+
+@pytest.mark.asyncio
+async def test_connect4_endpoint_can_start_and_play_a_full_turn() -> None:
+    server = make_server()
+    room, visitor = await _confirmed_admin_room(server, "connect4")
+
+    async with TestClient(TestServer(server._build_app())) as client:
+        origin = str(client.make_url("/")).rstrip("/")
+        claim = await client.post(
+            f"/api/room/{room.access_token}/claim",
+            json={"visitor_token": visitor.token, "side": "human_red"},
+            headers={"Origin": origin},
+        )
+        assert claim.status == 200
+        assert isinstance(room.game, Connect4Game)
+
+        move = await client.post(
+            f"/api/room/{room.access_token}/connect4/move",
+            json={"visitor_token": visitor.token, "column": 3},
+            headers={"Origin": origin},
+        )
+        assert move.status == 200
+
+    await server.manager.wait_bot_turns()
+    assert len(room.game.history) == 2
+    assert room.game.history[0][0] == 5
+    assert room.game.history[0][1] == 3
+    assert room.game.history[1][2] == room.game.bot_color
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "game_type", ["peggle", "hanabi", "laser_chess", "twenty_questions"]
+)
+async def test_new_games_with_previously_missing_symbols_can_start(game_type: str) -> None:
+    server = make_server()
+    room, visitor = await _confirmed_admin_room(server, game_type)
+
+    async with TestClient(TestServer(server._build_app())) as client:
+        response = await client.post(
+            f"/api/room/{room.access_token}/claim",
+            json={"visitor_token": visitor.token},
+            headers={"Origin": str(client.make_url("/")).rstrip("/")},
+        )
+        assert response.status == 200
+        assert room.game is not None
+        assert room.status == "active"

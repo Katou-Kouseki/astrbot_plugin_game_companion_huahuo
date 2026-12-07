@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import logging
 import math
@@ -19,7 +20,10 @@ from .bot_guest import (
     sanitize_bot_name,
     sanitize_bot_text,
 )
+from .connect4 import RED as CONNECT4_RED
+from .connect4 import YELLOW as CONNECT4_YELLOW
 from .draw_guess import DrawGuessGame
+from .hanabi import SUIT_LABELS as _HANABI_COLOR_LABELS
 from .gomoku import BLACK, EMPTY, WHITE, Difficulty, GomokuGame
 from .models import (
     V13_ALL_GAME_CLASSES,
@@ -100,6 +104,11 @@ from .models import (
 from .othello import BLACK as OTHELLO_BLACK
 from .othello import WHITE as OTHELLO_WHITE
 from .othello import OthelloGame
+from .party_ai import (
+    generate_undercover_speeches,
+    generate_werewolf_speeches,
+)
+from .peggle import _CONSTELLATION_ALIASES as _PEGGLE_BOARD_ALIASES
 from .pig_dice import PigDiceGame
 from .pikafish import PikafishService
 from .rapfi import RapfiService
@@ -107,7 +116,11 @@ from .tictactoe import NOUGHT as TICTACTOE_NOUGHT
 from .tictactoe import TicTacToeGame
 from .tictactoe import X as TICTACTOE_X
 from .trusted_identity import TrustedIdentity
+from .truth_or_dare import TodTier
 from .truth_or_dare import normalize_tier as normalize_tod_tier
+from .twenty_questions import clean_text as clean_20q_text
+from .twenty_questions import default_opening_question
+from .twenty_questions import normalize_mode as normalize_20q_mode
 from .turtle_soup import (
     SoupContentLevel,
     SoupPuzzle,
@@ -127,6 +140,15 @@ from .weiqi import SIZES as WEIQI_SIZES
 from .weiqi import WeiqiGame
 
 logger = logging.getLogger("astrbot_plugin_game_companion")
+
+# 星镜折射的棋子中文名：前端 games_v9.js 用同一套映射，战报文案要保持一致。
+_LASER_PIECE_LABELS: dict[str, str] = {
+    "sphinx": "激光塔",
+    "pharaoh": "法老核心",
+    "anubis": "护盾方尖碑",
+    "pyramid": "单面棱镜",
+    "scarab": "双面晶镜",
+}
 
 # 棋盘对弈类：共用「回合倒计时 / 掉线暂停 / 按座位执方 / 双人席位」这套逻辑。
 # 新增棋类时把类加进来，其余分支只需补自己的走子与快照实现。
@@ -2585,6 +2607,7 @@ class RoomManager:
     async def start_game(
         self, room: GameRoom, visitor_token: str, side: str, *,
         options: Mapping[str, Any] | None = None,
+        board_id: str = "",
     ) -> None:
         """Start a game after a seat has been assigned."""
         self.require_game_enabled(room.game_type)
@@ -3189,6 +3212,18 @@ class RoomManager:
                     row=int(row),
                     column=int(column),
                     color=room.game.human_mark,
+                )
+            elif isinstance(room.game, Connect4Game):
+                color = (
+                    self._seat_color(room, seat) if seat else room.game.human_color
+                ) or room.game.human_color
+                if room.game.turn != color:
+                    raise ValueError("还没轮到你落子")
+                landing_row, landing_col = room.game.drop_disc(int(column), color)
+                board_event.update(
+                    row=int(landing_row),
+                    column=int(landing_col),
+                    color=color,
                 )
             elif isinstance(room.game, OthelloGame):
                 color = self._seat_color(room, seat) if seat else EMPTY
@@ -6199,6 +6234,12 @@ class RoomManager:
                 "move": await asyncio.to_thread(game.choose_bot_move),
                 "marker": marker,
             }
+        if isinstance(game, Connect4Game):
+            return {
+                "kind": "connect4",
+                "move": await asyncio.to_thread(game.choose_bot_move),
+                "marker": marker,
+            }
         return {"kind": "plain", "move": game.choose_bot_move(), "marker": marker}
 
     async def _plan_gomoku_engine_move(
@@ -6412,6 +6453,14 @@ class RoomManager:
                         room.add_message(
                             "system", f"{passed}方没有合法落子，本回合跳过。"
                         )
+                elif kind == "connect4":
+                    column = int(plan["move"])
+                    landing_row, landing_col = game.drop_disc(column, game.bot_color)
+                    board_event.update(
+                        row=landing_row,
+                        column=landing_col,
+                        color=game.bot_color,
+                    )
                 else:
                     move = plan["move"]
                     game.place(move[0], move[1], game.bot_mark)
@@ -8718,7 +8767,7 @@ class RoomManager:
             return game.turn == "bot"
         if isinstance(game, XiangqiGame):
             return game.turn == game.bot_side
-        if isinstance(game, (GomokuGame, OthelloGame, WeiqiGame)):
+        if isinstance(game, (GomokuGame, OthelloGame, WeiqiGame, Connect4Game)):
             return game.turn == game.bot_color
         return game.turn == game.bot_mark
 
@@ -12438,9 +12487,8 @@ class RoomManager:
                 "圆桌骑士集结完毕，请查看私密阵营视野。"
             )
         if isinstance(game, UndercoverGame):
-            cat_label = UNDERCOVER_CATEGORY_LABELS.get(
-                game.resolved_category, game.resolved_category
-            )
+            # 上游词条没有「词库类别」字段，只有自定义词库时按占位文案展示。
+            cat_label = str(getattr(game, "resolved_category", "") or "自定义")
             return (
                 f"新一局谁是卧底开始（词库：{cat_label} · {seat_count} 人局），"
                 "词语已私密派发，请用一句话隐晦描述你的词！"
