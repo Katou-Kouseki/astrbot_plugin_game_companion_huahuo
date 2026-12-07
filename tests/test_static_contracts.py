@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 import yaml
@@ -91,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.7"
+    assert metadata["version"] == "0.7.8"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -137,6 +138,39 @@ def test_room_page_keeps_starlight_root_hidden_without_inline_style() -> None:
     assert "root.hidden = false" in script
     assert "root.hidden = true" in script
     assert "#starlightLayerRoot[hidden]" in css
+
+
+def test_room_main_is_not_nested_inside_starlight_root() -> None:
+    """观星台节点隐藏后，主界面必须仍是它的兄弟节点，不能被一起藏掉。"""
+
+    class RoomParser(HTMLParser):
+        VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.stack: list[tuple[str, dict[str, str]]] = []
+            self.main_ancestors: list[tuple[str, dict[str, str]]] = []
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            attrs_map = {key: value or "" for key, value in attrs}
+            if tag == "main" and "game-shell" in attrs_map.get("class", "").split():
+                self.main_ancestors = list(self.stack)
+            if tag not in self.VOID:
+                self.stack.append((tag, attrs_map))
+
+        def handle_endtag(self, tag: str) -> None:
+            for index in range(len(self.stack) - 1, -1, -1):
+                if self.stack[index][0] == tag:
+                    del self.stack[index:]
+                    return
+
+    parser = RoomParser()
+    parser.feed((ROOT / "web" / "index.html").read_text(encoding="utf-8"))
+
+    assert parser.main_ancestors, "房间页缺少 main.game-shell"
+    assert not any(
+        attrs.get("id") == "starlightLayerRoot" for _, attrs in parser.main_ancestors
+    ), "main.game-shell 不能嵌在默认隐藏的观星台节点里"
 
 
 def test_mobile_room_can_resume_its_prebound_player_identity() -> None:
