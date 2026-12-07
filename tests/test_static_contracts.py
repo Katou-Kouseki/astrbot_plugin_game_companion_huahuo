@@ -2665,3 +2665,17 @@ def test_upstream_new_games_frontend_and_backend_wiring() -> None:
     assert "options: Mapping[str, Any] | None = None" in rm
     for attr in ("werewolf_default_preset", "liars_dice_starting_dice", "bomb_defusal_time_limit_seconds"):
         assert f"self.{attr}" in rm, f"缺少配置 {attr}"
+
+
+def test_manager_labels_cover_all_games() -> None:
+    """管理台下拉与战绩筛选必须认识服务端登记的全部玩法。"""
+    import re
+
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    start = main.index("    def _game_label(game_type: GameType) -> str:")
+    game_types = set(re.findall(r'"([a-z0-9_]+)":\s*"[^"]+"', main[start:start + 6000]))
+    assert len(game_types) >= 60
+    for gt in game_types:
+        assert f'["{gt}",' in manager, f"管理台 gameOptions 缺少 {gt}"
+        assert f'{gt}: "' in manager or f'"{gt}":' in manager, f"管理台 GAME_LABELS 缺少 {gt}"
