@@ -506,3 +506,89 @@ async def test_new_games_with_previously_missing_symbols_can_start(game_type: st
         assert response.status == 200
         assert room.game is not None
         assert room.status == "active"
+
+
+@pytest.mark.asyncio
+async def test_claim_releases_departed_single_player_seat_after_game_switch() -> None:
+    """频繁切换游戏后残留的玩家席不能再让新访客 claim 拿到 400。
+
+    前端按 player_numbers/player_seats 算占用（只统计仍在房间的访客），
+    持席访客关页/被回收后按钮显示「加入对局」；后端要能识别这类失效席位并释放。
+    """
+    server = make_server()
+    manager = server.manager
+    room = await manager.create_room(
+        source="private",
+        session_id="aiocqhttp:private:10001",
+        platform="aiocqhttp",
+        group_id="",
+        creator_qq="10001",
+        creator_name="创建者",
+        admin_room=False,
+        game_type="connect4",
+        difficulty="normal",
+    )
+    first = await manager.join(room)
+    second = await manager.join(room)
+    async with room.lock:
+        manager._confirm_visitor_identity(
+            room, first, "10001", "创建者", allow_trusted_enrollment=False
+        )
+        manager._confirm_visitor_identity(
+            room, second, "10002", "第二位", allow_trusted_enrollment=False
+        )
+    await manager.claim_and_start(room, first.token, "human_red")
+
+    # 持席访客离开房间并被回收，player_token 残留；再切几款游戏模拟频繁换玩法
+    room.visitors.pop(first.token, None)
+    for game_type in ("old_maid", "hanabi", "connect4"):
+        await manager.switch_game(room, game_type, force=True)
+
+    async with TestClient(TestServer(server._build_app())) as client:
+        origin = str(client.make_url("/")).rstrip("/")
+        response = await client.post(
+            f"/api/room/{room.access_token}/claim",
+            json={"visitor_token": second.token, "side": "human_black"},
+            headers={"Origin": origin},
+        )
+        assert response.status == 200
+    assert room.player_token == second.token
+
+
+@pytest.mark.asyncio
+async def test_claim_still_rejects_when_seat_holder_is_present() -> None:
+    """持席人仍在线时不能因为切过游戏就被别人顶掉。"""
+    server = make_server()
+    manager = server.manager
+    room = await manager.create_room(
+        source="private",
+        session_id="aiocqhttp:private:10002",
+        platform="aiocqhttp",
+        group_id="",
+        creator_qq="10001",
+        creator_name="创建者",
+        admin_room=False,
+        game_type="connect4",
+        difficulty="normal",
+    )
+    first = await manager.join(room)
+    second = await manager.join(room)
+    async with room.lock:
+        manager._confirm_visitor_identity(
+            room, first, "10001", "创建者", allow_trusted_enrollment=False
+        )
+        manager._confirm_visitor_identity(
+            room, second, "10002", "第二位", allow_trusted_enrollment=False
+        )
+    await manager.claim_and_start(room, first.token, "human_red")
+    await manager.switch_game(room, "old_maid", force=True)
+
+    async with TestClient(TestServer(server._build_app())) as client:
+        origin = str(client.make_url("/")).rstrip("/")
+        response = await client.post(
+            f"/api/room/{room.access_token}/claim",
+            json={"visitor_token": second.token},
+            headers={"Origin": origin},
+        )
+        assert response.status == 400
+        assert "玩家席已经有人" in (await response.json())["message"]

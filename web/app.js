@@ -2412,6 +2412,14 @@
     );
   }
 
+  // 只有这些玩法在共享座位面板里提供「先后手 / 执方」选择。其余玩法要么没有执方
+  // 概念（抽鬼牌、合作类、派对类），要么在自己的专属设置区里选模式（20 问、珠玑妙算、
+  // v13/v15 对弈），共享按钮对它们无意义甚至会误导。后端 start_game 真正消费 side 的
+  // 也就是这几款 + connect4（红黄，下面一并给出正确文案）。
+  const SIDE_CHOICE_GAMES = new Set([
+    "gomoku", "othello", "xiangqi", "weiqi", "tictactoe", "connect4",
+  ]);
+
   function syncGameUi() {
     if (!room) return;
     applyGameStageVisibility();
@@ -2419,12 +2427,16 @@
     const tictactoe = room.game_type === "tictactoe";
     const othello = room.game_type === "othello";
     const weiqi = room.game_type === "weiqi";
-    const buttons = Array.from(document.querySelectorAll("[data-side]"));
+    const connect4 = room.game_type === "connect4";
+    // 只改共享座位面板里的按钮，别误伤 duelSeatA/B 等也带 data-side 的节点
+    const buttons = Array.from(document.querySelectorAll("#sideChoice [data-side]"));
     let values = [["human_black", "我先手"], ["bot_black", "花火先手"], ["random", "随机"]];
     if (xiangqi) {
       values = [["human_red", "我执红"], ["human_black", "我执黑"], ["random", "随机"]];
     } else if (tictactoe) {
       values = [["human_x", "我执 X"], ["human_o", "我执 O"], ["random", "随机"]];
+    } else if (connect4) {
+      values = [["human_red", "我执红"], ["bot_red", "我执黄"], ["random", "随机"]];
     } else if (othello || weiqi) {
       values = [["human_black", "我执黑"], ["bot_black", "我执白"], ["random", "随机"]];
     }
@@ -2732,7 +2744,7 @@
       && room.status === "setup"
       && !hasAiOpponent(room)
       && roomSeats().length < playerCapacity(room, 2);
-    sideChoice.hidden = ["turtle_soup", "pig_dice", "draw_guess", "blackjack", "undercover"].includes(room.game_type) || (isDuelGame(room) && !duelSoloSetup) || !(["waiting", "setup", "finished"].includes(room.status));
+    sideChoice.hidden = !SIDE_CHOICE_GAMES.has(room.game_type) || (isDuelGame(room) && !duelSoloSetup) || !(["waiting", "setup", "finished"].includes(room.status));
     action.hidden = false;
     action.disabled = busy;
     const identityRequired = !room.admin_room && !room.player_confirmed;
@@ -8015,10 +8027,10 @@
     drawBoard();
   }
 
-  document.querySelectorAll("[data-side]").forEach((button) => {
+  document.querySelectorAll("#sideChoice [data-side]").forEach((button) => {
     button.addEventListener("click", () => {
       selectedSide = button.dataset.side;
-      document.querySelectorAll("[data-side]").forEach((item) => {
+      document.querySelectorAll("#sideChoice [data-side]").forEach((item) => {
         item.classList.toggle("is-active", item === button);
       });
     });

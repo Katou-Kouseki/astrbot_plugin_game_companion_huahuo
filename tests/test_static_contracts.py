@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.10"
+    assert metadata["version"] == "0.7.11"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -156,6 +156,21 @@ def test_admin_room_peek_gate_explains_missing_binding_code() -> None:
     assert '"等待管理员绑定玩家"' in script
     assert "不提供自助绑定码" in script
     assert "room.admin_room" in script
+
+
+def test_seat_panel_side_choice_uses_explicit_game_whitelist() -> None:
+    """共享先后手选择只对这些真正消费 side 的对弈玩法出现。
+
+    新玩法（抽鬼牌 / 合作 / 派对 / v13-v15 专属设置）不该显示无意义的
+    「我先手 / 花火先手」按钮；connect4 必须给出正确的红/黄文案。
+    """
+    script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    assert "const SIDE_CHOICE_GAMES = new Set([" in script
+    for game in ("gomoku", "othello", "xiangqi", "weiqi", "tictactoe", "connect4"):
+        assert f'"{game}"' in script
+    assert 'sideChoice.hidden = !SIDE_CHOICE_GAMES.has(room.game_type)' in script
+    assert '["human_red", "我执红"], ["bot_red", "我执黄"], ["random", "随机"]' in script
+    assert 'document.querySelectorAll("#sideChoice [data-side]")' in script
 
 
 def test_room_main_is_not_nested_inside_starlight_root() -> None:
@@ -445,7 +460,8 @@ def test_webui_uses_one_room_chat_composer_for_turtle_soup_and_controls() -> Non
     assert 'id="chatInput"' in page
     assert 'id="soupSolution"' in page
     assert 'request("POST", "chat"' in script
-    assert '["turtle_soup", "pig_dice", "draw_guess", "blackjack", "undercover"].includes(room.game_type)' in script
+    assert 'const SIDE_CHOICE_GAMES = new Set([' in script
+    assert 'sideChoice.hidden = !SIDE_CHOICE_GAMES.has(room.game_type)' in script
     assert ".side-choice[hidden] { display: none; }" in styles
     assert 'chatInput.value = "";' in script
     assert "function submitChat" in script

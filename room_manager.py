@@ -2094,6 +2094,7 @@ class RoomManager:
         start_required = False
         async with room.lock:
             visitor = self._visitor(room, visitor_token)
+            now = time.time()
             # 局中加入：海龟汤这类「合力解谜」的游戏随时可以多一个人提问，
             # 记下来让上层往群里播一条，群里才知道席位上多了谁。
             late_join = room.status in {"active", "paused"}
@@ -2256,7 +2257,34 @@ class RoomManager:
                         self._reset_turn_deadline(room)
             else:
                 if room.player_token and room.player_token != visitor.token:
-                    raise ValueError("玩家席已经有人，请联系创建者处理")
+                    # 单人玩法（玩家 vs 花火）的玩家席只用一个 player_token 记账。
+                    # 访客关页/掉线后这个 token 可能一直残留：切玩法时前端按
+                    # player_numbers/player_seats 算占用（只统计仍在房间的访客），
+                    # 显示「加入对局」；后端这里却只要 token 非空就抛 400，两边对不上。
+                    # 持席访客已经离开（不在访客表，或显式离席/心跳超时）就当作空席释放。
+                    holder = room.visitors.get(room.player_token)
+                    left_at = (
+                        getattr(holder, "left_at", None)
+                        if holder is not None
+                        else None
+                    )
+                    departed = holder is None or (
+                        left_at is not None
+                        and now - float(left_at)
+                        >= self.DEPARTED_LEAVE_GRACE_SECONDS
+                    )
+                    if not departed:
+                        raise ValueError("玩家席已经有人，请联系创建者处理")
+                    room.add_message(
+                        "system", "原玩家已经离开，玩家席已释放。"
+                    )
+                    self._clear_primary_player(room)
+                    # 座位锁是跟着「这位已入座的玩家」走的；人已经离开，锁也随之失效，
+                    # 否则下面的 locked 分支又把刚释放的空席重新挡住。
+                    room.player_seat_locked = False
+                    room.game = None
+                    room.status = "waiting"
+                    room.player_empty_since = now
                 if room.player_seat_locked and room.player_token != visitor.token:
                     raise ValueError("玩家席已由创建者锁定")
                 room.player_token = visitor.token
