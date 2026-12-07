@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from .blackjack import BlackjackGame
+from .bot_guest import BotGuestRegistry
 from .draw_guess import DrawGuessGame
 from .gomoku import BLACK, EMPTY, WHITE, Difficulty, GomokuGame
 from .models import (
@@ -724,6 +725,8 @@ class RoomManager:
         self.max_guest_bots_per_room = 4
         self.allow_guest_bot_chat = True
         self.local_guest_auto_chat_probability = 20
+        self.bot_registry = BotGuestRegistry()
+        self.on_guest_bot_stop = None
         self.rooms: dict[str, GameRoom] = {}
         # 后台执行的 AI 回合任务：开局/落子后先返回给浏览器，AI 想好了再推过去
         self._bot_tasks: set[asyncio.Task] = set()
