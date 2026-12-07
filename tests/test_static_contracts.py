@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.22"
+    assert metadata["version"] == "0.7.23"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2954,3 +2954,13 @@ def test_board_visual_effects_are_wired() -> None:
     # 井字棋霓虹描边
     assert ".board-stage.tictactoe" in css
     assert "--gc-accent-glow" in css
+
+
+def test_replay_controls_have_single_owner() -> None:
+    """终局复盘按钮只能由 app.js 绑定；上游 v4 重复绑定会让回放点了没反应。"""
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    v4 = (ROOT / "web" / "features_v4.js").read_text(encoding="utf-8")
+    assert "function syncReplayBar(" in app
+    assert 'document.getElementById("replayPlay")?.addEventListener("click"' in app
+    assert 'document.getElementById("replayPlay")?.addEventListener("click"' not in v4
+    assert 'document.getElementById("replaySlider")?.addEventListener("input"' not in v4

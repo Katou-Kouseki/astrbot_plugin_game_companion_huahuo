@@ -2627,42 +2627,10 @@
        Bind Modal & Replay Controls
        ====================================================================== */
     function bindEvents() {
-      // Replay controls
-      document.getElementById("replayFirst")?.addEventListener("click", () => {
-        stopReplayPlay();
-        setReplayIndex(0);
-      });
-      document.getElementById("replayPrev")?.addEventListener("click", () => {
-        stopReplayPlay();
-        setReplayIndex(replayIndex - 1);
-      });
-      document.getElementById("replayNext")?.addEventListener("click", () => {
-        stopReplayPlay();
-        setReplayIndex(replayIndex + 1);
-      });
-      document.getElementById("replayLast")?.addEventListener("click", () => {
-        stopReplayPlay();
-        setReplayIndex(replaySteps.length);
-      });
-      document.getElementById("replaySlider")?.addEventListener("input", (event) => {
-        stopReplayPlay();
-        setReplayIndex(Number(event.target.value));
-      });
-      document.getElementById("replayPlay")?.addEventListener("click", () => {
-        if (replayTimer) {
-          stopReplayPlay();
-          return;
-        }
-        if (replayIndex >= replaySteps.length) setReplayIndex(0);
-        replayTimer = window.setInterval(() => {
-          if (replayIndex >= replaySteps.length) {
-            stopReplayPlay();
-            return;
-          }
-          setReplayIndex(replayIndex + 1);
-        }, 720);
-        updateReplayPlayButton();
-      });
+      // 终局复盘条由花火主程序 app.js 独占：这里不再重复绑定 replayFirst/
+      // replayPrev/replayPlay/replayNext/replayLast/replaySlider。两套 handler
+      // 曾同时挂在同一组按钮上，v4 的 replayActive 从未被置位，点击时会启动
+      // 一个空转定时器并抢改「回放/暂停」文案，表现为复盘点了没反应。
 
       // Match Card controls
       document.getElementById("matchCardTrigger")?.addEventListener("click", openMatchCardModal);

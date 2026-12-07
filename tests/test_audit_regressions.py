@@ -17,13 +17,19 @@ import pytest
 
 from astrbot_plugin_game_companion_huahuo import main as main_module
 from astrbot_plugin_game_companion_huahuo import qq_bridge
+from astrbot_plugin_game_companion_huahuo.gomoku import BLACK, WHITE, GomokuGame
 from astrbot_plugin_game_companion_huahuo.main import GameCompanionPlugin
+from astrbot_plugin_game_companion_huahuo.models import GameRoom
 from astrbot_plugin_game_companion_huahuo.room_manager import RoomManager
 
 
 class FakeRequest:
-    def __init__(self, payload: dict) -> None:
-        self.payload = payload
+    def __init__(self, payload: dict | None = None, query: dict | None = None) -> None:
+        self.payload = payload or {}
+        # AstrBot 的 PluginRequest 暴露 query（不是 Flask 的 args）
+        self.query = SimpleNamespace(
+            get=lambda key, default=None: (query or {}).get(key, default)
+        )
 
     async def json(self, default=None):
         return dict(self.payload)
@@ -260,6 +266,47 @@ async def test_page_leaderboard_bad_limit_falls_back(
 
     assert result["status"] == "ok"
     assert "leaderboard" in result["data"]
+
+
+def test_finished_gomoku_snapshot_carries_replay_history() -> None:
+    """终局五子棋快照必须带 replay_supported 与逐步棋谱，否则前端复盘条拿不到步数。"""
+    game = GomokuGame(human_color=BLACK)
+    points = [(7, 3), (7, 4), (8, 3), (7, 5), (8, 4), (7, 6), (8, 5)]
+    for index, (row, col) in enumerate(points):
+        game.place(row, col, BLACK if index % 2 == 0 else WHITE)
+    game.winner = BLACK
+    room = GameRoom(
+        room_id="R1", access_token="ABCDEFGH", source="private", session_id="s1",
+        platform="web", group_id="", creator_qq="", creator_name="",
+        admin_room=False, game_type="gomoku", difficulty="normal",
+    )
+    room.game = game
+    room.status = "finished"
+
+    snapshot = room.public_snapshot("visitor-token")["game"]
+    assert snapshot["replay_supported"] is True
+    moves = snapshot["move_history"]
+    assert len(moves) == len(points)
+    assert moves[0]["row"] == 7 and moves[0]["col"] == 3
+    assert moves[-1]["step"] == len(points)
+
+
+@pytest.mark.asyncio
+async def test_page_memories_reads_query_without_500(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """复盘记忆页是 GET，参数只能从 request.query 读；request.args 会直接 500。"""
+    plugin = make_plugin(make_manager(tmp_path))
+    monkeypatch.setattr(
+        main_module,
+        "request",
+        FakeRequest(query={"scope": "group", "game_type": "gomoku", "limit": "3"}),
+    )
+
+    result = await plugin.page_memories()
+
+    assert result["status"] == "ok"
+    assert "recaps" in result["data"] and "stats" in result["data"]
 
 
 def test_operation_log_action_is_case_insensitive(tmp_path: Path) -> None:

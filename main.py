@@ -14989,7 +14989,9 @@ class GameCompanionPlugin(Star):
         query = ""
         limit = 200
         try:
-            args = request.args
+            # AstrBot 插件 Web API 暴露的是 request.query（PluginMultiDict），
+            # 没有 request.args；后者会抛 AttributeError 直接变成 500。
+            args = request.query
             scope = str(args.get("scope", "") or "")
             game_type = str(args.get("game_type", "") or "")
             session_id = str(args.get("session_id", "") or "")
@@ -14997,7 +14999,7 @@ class GameCompanionPlugin(Star):
             raw_limit = args.get("limit", "")
             if raw_limit:
                 limit = max(1, min(int(raw_limit), 400))
-        except (RuntimeError, TypeError, ValueError):
+        except (AttributeError, RuntimeError, TypeError, ValueError):
             pass
         return {
             "status": "ok",
