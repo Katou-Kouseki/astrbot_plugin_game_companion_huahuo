@@ -335,9 +335,9 @@ async def test_page_operation_log_bad_limit_falls_back(
 
 
 def test_stats_panel_exposes_activity_chart_and_log_filters() -> None:
-    page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
-    style = (ROOT / "pages" / "游戏管理台" / "manager.css").read_text(encoding="utf-8")
+    page = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
+    style = (ROOT / "pages" / "game-manager" / "manager.css").read_text(encoding="utf-8")
 
     assert 'id="activityChart"' in page
     assert 'data-activity-days="7"' in page and 'data-activity-days="30"' in page

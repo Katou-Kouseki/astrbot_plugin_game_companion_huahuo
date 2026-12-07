@@ -114,8 +114,8 @@ def test_room_server_logs_key_operations() -> None:
 
 def test_operation_log_table_shows_operator_and_room() -> None:
     """管理台操作日志表新增「操作者 / 房间」两列。"""
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
-    page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
+    page = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
 
     assert "<th>操作者</th>" in page
     assert "<th>房间</th>" in page

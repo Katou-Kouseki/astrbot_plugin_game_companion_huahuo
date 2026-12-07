@@ -106,8 +106,8 @@ async def test_console_assign_dialog_does_not_lock_up_without_visitors() -> None
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    page = (root / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
-    script = (root / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    page = (root / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
+    script = (root / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     assert '<select id="assignVisitor" required>' not in page
     assert '<select id="assignVisitor"></select>' in page

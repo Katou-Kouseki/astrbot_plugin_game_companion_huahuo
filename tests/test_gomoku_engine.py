@@ -216,8 +216,8 @@ def test_frontend_and_schema_contracts() -> None:
 
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    room_html = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    room_html = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
     server = (ROOT / "server.py").read_text(encoding="utf-8")
 
     assert 'data-difficulty="nightmare"' in html

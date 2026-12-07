@@ -87,8 +87,11 @@ def test_metadata_registers_default_management_page() -> None:
     assert metadata["repo"] == (
         "https://github.com/Katou-Kouseki/astrbot_plugin_game_companion_huahuo"
     )
-    assert metadata["pages"] == [{"name": "游戏管理台", "title": "游戏管理台"}]
-    assert metadata["version"] == "0.7.6"
+    assert metadata["pages"] == [{"name": "game-manager", "title": "游戏管理台"}]
+    for view in metadata["pages"]:
+        assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
+        assert (ROOT / "pages" / view["name"] / "index.html").is_file()
+    assert metadata["version"] == "0.7.7"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -116,7 +119,7 @@ def test_plugin_version_reads_metadata_instead_of_hardcoding() -> None:
 def test_frontends_do_not_use_external_cdn_or_inline_scripts() -> None:
     for page in (
         ROOT / "web" / "index.html",
-        ROOT / "pages" / "游戏管理台" / "index.html",
+        ROOT / "pages" / "game-manager" / "index.html",
     ):
         content = page.read_text(encoding="utf-8")
         assert "https://" not in content
@@ -362,8 +365,8 @@ def test_duel_turn_clock_pauses_on_disconnect_and_forfeits_on_timeout() -> None:
 
 
 def test_management_page_can_switch_games_and_install_engine() -> None:
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
-    page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
+    page = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
 
     assert 'action: "switch_game"' in script
     assert '["tictactoe", "井字棋"]' in script
@@ -429,7 +432,7 @@ def test_pig_dice_webui_and_qq_menu_are_registered() -> None:
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     assert '@filter.command_group("game")' in source
     assert '@game_commands.command("游戏菜单"' in source
@@ -444,7 +447,7 @@ def test_draw_guess_webui_and_visual_endpoint_are_registered() -> None:
     server = (ROOT / "server.py").read_text(encoding="utf-8")
     script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     assert '"你画我猜": "draw_guess"' in source
     assert 'id="drawCanvas"' in page
@@ -459,7 +462,7 @@ def test_blackjack_webui_endpoint_and_management_registration() -> None:
     server = (ROOT / "server.py").read_text(encoding="utf-8")
     script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     assert '"二十一点": "blackjack"' in source
     assert '"/api/room/{access_token}/blackjack/action"' in server
@@ -510,7 +513,7 @@ def test_othello_is_available_to_natural_language_tools() -> None:
 def test_every_game_has_rules_and_admin_label() -> None:
     """规则面板与管理台标签必须覆盖全部玩法，否则会回退成错误的游戏文案。"""
     script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     start = script.index("const UC_GAME_META = {")
     meta_block = script[start : script.index("\n  };", start)]
@@ -587,7 +590,7 @@ def test_weiqi_ships_winrate_panel_and_admin_difficulty_switch() -> None:
     """围棋：棋盘 + 停一手 + 右侧实时胜率；管理台只给棋类房间开放棋力切换。"""
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    manager_js = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(
+    manager_js = (ROOT / "pages" / "game-manager" / "manager.js").read_text(
         encoding="utf-8"
     )
     models = (ROOT / "models.py").read_text(encoding="utf-8")
@@ -681,13 +684,13 @@ def test_console_create_room_and_ui_polish_contracts() -> None:
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     style = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
-    manager_js = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(
+    manager_js = (ROOT / "pages" / "game-manager" / "manager.js").read_text(
         encoding="utf-8"
     )
-    manager_page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(
+    manager_page = (ROOT / "pages" / "game-manager" / "index.html").read_text(
         encoding="utf-8"
     )
-    manager_css = (ROOT / "pages" / "游戏管理台" / "manager.css").read_text(
+    manager_css = (ROOT / "pages" / "game-manager" / "manager.css").read_text(
         encoding="utf-8"
     )
     main = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -1221,7 +1224,7 @@ def test_page_api_handlers_read_body_from_request_not_signature() -> None:
 
 def test_stats_poster_rows_start_below_header() -> None:
     """战绩海报的数据行必须从表头下方开始，否则第一名会压在表头上。"""
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     # 表头高度已计入画布总高，数据行起点也要带上它
     assert "const height = padTop + headerH + nRows * rowH + footerH;" in script
@@ -1233,7 +1236,7 @@ def test_stats_poster_rows_start_below_header() -> None:
 
 def test_manager_game_labels_cover_all_supported_games() -> None:
     """管理台玩法中文名必须覆盖全部支持玩法（曾漏 weiqi 导致海报显示英文键名）。"""
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
     models = (ROOT / "models.py").read_text(encoding="utf-8")
 
     block = script.split("const GAME_LABELS = {", 1)[1].split("};", 1)[0]
@@ -1463,8 +1466,8 @@ def test_custom_soup_commands_are_private_only() -> None:
     """自定义题库：私聊投稿指令 + 出题优先级 + 管理台入口。"""
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
     custom = (ROOT / "soup_custom.py").read_text(encoding="utf-8")
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
-    page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
+    page = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
 
     assert "def soup_custom_command" in main_src
     assert "if self._event_group_id(event):" in main_src
@@ -1635,8 +1638,8 @@ def test_soup_difficulty_and_library_admin_are_wired() -> None:
     """房间内改难度、管理台题库管理都要真的接上路由与按钮。"""
     server = (ROOT / "server.py").read_text(encoding="utf-8")
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    page = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     assert "/soup/difficulty" in server
     for name in (
@@ -1662,10 +1665,10 @@ def test_soup_source_and_generated_library_are_wired() -> None:
     """题目出处、生成题库与管理台页签都要真的接上。"""
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    manager_page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(
+    manager_page = (ROOT / "pages" / "game-manager" / "index.html").read_text(
         encoding="utf-8"
     )
-    manager_script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(
+    manager_script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(
         encoding="utf-8"
     )
     main = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -1699,8 +1702,8 @@ def test_soup_admin_generate_and_single_reset_are_wired() -> None:
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     deck = (ROOT / "turtle_soup_deck.py").read_text(encoding="utf-8")
     store = (ROOT / "soup_generated.py").read_text(encoding="utf-8")
-    page = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    page = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     # 手动出题：可选模型、指定 Provider、无房间也能出、入库记录模型
     assert "def _text_provider_options" in main
@@ -1741,7 +1744,7 @@ def test_soup_admin_generate_and_single_reset_are_wired() -> None:
     assert "后台生成中：已入库" in script
     # 点击后先本地锁按钮再发请求：接口慢/超时也不会出现「又能一直点」
     assert script.index("renderGenerateJob({") < script.index('"page/soup_generate"')
-    style = (ROOT / "pages" / "游戏管理台" / "manager.css").read_text(encoding="utf-8")
+    style = (ROOT / "pages" / "game-manager" / "manager.css").read_text(encoding="utf-8")
     assert ".library-generate.is-busy" in style
     assert "soup-generate-spin" in style
 
@@ -2141,8 +2144,8 @@ def test_player_profile_admin_surface() -> None:
     """管理台玩家档案：按 QQ 汇总、能看负场、能改名 / 合并 / 清理。"""
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     rm = (ROOT / "room_manager.py").read_text(encoding="utf-8")
-    html = (ROOT / "pages" / "游戏管理台" / "index.html").read_text(encoding="utf-8")
-    script = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    html = (ROOT / "pages" / "game-manager" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
 
     # 数据层：按 QQ 汇总 + 五个编辑动作
     for name in (
@@ -2531,7 +2534,7 @@ def test_pages_survive_blocked_localstorage() -> None:
     页签、按钮全部绑不上，表现成「页面啥都没加载、只有开新房间能点」。
     所以业务代码一律走带 try 的包装函数，并且初始化三段互不拖累。
     """
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
     for name, script in (("manager.js", manager), ("web/app.js", app)):
@@ -2579,8 +2582,8 @@ def test_engine_name_never_shown_to_players() -> None:
     for rel in (
         "web/app.js",
         "web/index.html",
-        "pages/游戏管理台/manager.js",
-        "pages/游戏管理台/index.html",
+        "pages/game-manager/manager.js",
+        "pages/game-manager/index.html",
     ):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert "Rapfi" not in text, f"{rel} 里仍然出现了引擎名"
@@ -2600,7 +2603,7 @@ def test_every_manager_route_is_registered() -> None:
     """管理台点的每个接口都要在 main.py 注册，否则只得到「未找到该路由」。"""
     import re
 
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     calls = set(re.findall(r'endpoint\(\s*"(GET|POST)"\s*,\s*"([^"`$]+)"', manager))
     assert calls, "没扫到任何接口调用，正则可能失效了"
@@ -2688,7 +2691,7 @@ def test_manager_labels_cover_all_games() -> None:
     import re
 
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    manager = (ROOT / "pages" / "游戏管理台" / "manager.js").read_text(encoding="utf-8")
+    manager = (ROOT / "pages" / "game-manager" / "manager.js").read_text(encoding="utf-8")
     start = main.index("    def _game_label(game_type: GameType) -> str:")
     game_types = set(re.findall(r'"([a-z0-9_]+)":\s*"[^"]+"', main[start:start + 6000]))
     assert len(game_types) >= 60
