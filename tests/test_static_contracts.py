@@ -88,7 +88,7 @@ def test_metadata_registers_default_management_page() -> None:
         "https://github.com/Katou-Kouseki/astrbot_plugin_game_companion_huahuo"
     )
     assert metadata["pages"] == [{"name": "游戏管理台", "title": "游戏管理台"}]
-    assert metadata["version"] == "0.7.2"
+    assert metadata["version"] == "0.7.3"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2705,3 +2705,15 @@ def test_guest_bot_scaffolding_is_safe_but_inactive() -> None:
         assert (root / name).exists(), f"缺少模块 {name}"
     main = (root / "main.py").read_text(encoding="utf-8")
     assert "game_companion_join_remote" not in main
+
+
+def test_party_ai_speech_event_is_wired() -> None:
+    """狼人杀批量 AI 发言事件必须接上，否则默认 llm 模式 AI 席位不发言。"""
+    from astrbot_plugin_game_companion_huahuo.main import GameCompanionPlugin
+
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'event_name == "party_ai_speeches_needed"' in main
+    assert "async def _run_party_ai_speeches(" in main
+    assert "generate_werewolf_speeches(" in main
+    assert "v13_llm_callback=self._call_v13_llm" in main
+    assert callable(getattr(GameCompanionPlugin, "_run_party_ai_speeches", None))

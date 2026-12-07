@@ -42,6 +42,8 @@ from .models import (
 from .othello import BLACK as OTHELLO_BLACK
 from .othello import WHITE as OTHELLO_WHITE
 from .othello import OthelloGame
+from .party_ai import generate_werewolf_speeches
+from .werewolf import WerewolfGame
 from .pig_dice import PigDiceGame
 from .pikafish import PikafishService
 from .rapfi import RapfiService
@@ -2767,6 +2769,8 @@ class GameCompanionPlugin(Star):
         self._background_tasks: set[asyncio.Task] = set()
         # 房间 id → 计划中的「连战 N 局」合并播报任务（同一房间只排一个）
         self._board_flush_tasks: dict[str, asyncio.Task] = {}
+        # 派对 AI 批量发言：同一（房间、玩法、轮次）只允许一个生成任务在跑
+        self._party_speech_inflight: set[tuple[str, str, int]] = set()
         self._companion_round_event_tasks: dict[str, asyncio.Task] = {}
         self._recent_private_game_results: dict[str, _RecentPrivateGameResult] = {}
         self._companion_invite_api: Any | None = None
@@ -4786,6 +4790,11 @@ class GameCompanionPlugin(Star):
         self, event_name: str, room: GameRoom, payload: dict[str, Any]
     ) -> None:
         game_label = self._game_label(room.game_type)
+        if event_name == "party_ai_speeches_needed":
+            target_type = str(payload.get("game_type") or room.game_type)
+            target_round = int(payload.get("round") or 1)
+            self._spawn(self._run_party_ai_speeches(room, target_type, target_round))
+            return
         if event_name == "soup_host_question":
             # 玩家出题模式专属：群里提问的回执已带原文（第一条还带裁决引导），
             # 这里只补网页 / Bot 提交的那条，让群里始终有明确的待裁决对象可引用。
@@ -7651,6 +7660,62 @@ class GameCompanionPlugin(Star):
         remaining = self._llm_cooldown_until() - time.monotonic()
         if remaining > 0:
             await asyncio.sleep(min(remaining, self.LLM_COOLDOWN_CAP))
+
+    async def _run_party_ai_speeches(
+        self, room: GameRoom, game_type: str, round_num: int
+    ) -> None:
+        """批量生成狼人杀 AI 发言；模型异常或超时时回退规则模式，不阻塞对局。"""
+        game_type = str(game_type or room.game_type)
+        round_num = int(round_num or 1)
+        key = (room.room_id, game_type, round_num)
+        inflight = self.__dict__.setdefault("_party_speech_inflight", set())
+        if key in inflight:
+            return
+        inflight.add(key)
+        try:
+            async with room.lock:
+                if (
+                    room.status != "active"
+                    or room.game_type != game_type
+                    or not isinstance(room.game, WerewolfGame)
+                    or room.game.finished
+                    or room.game.round != round_num
+                ):
+                    return
+                game = room.game
+                speech_mode = game.ai_speech_mode
+            llm_call = None
+            if str(speech_mode).strip().lower() != "rule":
+
+                async def _call_llm(system_prompt: str, user_prompt: str) -> str:
+                    # 内层先收口：party_ai 外层还有 5.5 秒 wait_for，避免把
+                    # CancelledError 漏成任务异常，确保超时能落到规则兜底。
+                    try:
+                        return await asyncio.wait_for(
+                            self._call_v13_llm(room, system_prompt, user_prompt),
+                            timeout=4.5,
+                        )
+                    except Exception:
+                        return ""
+
+                llm_call = _call_llm
+            try:
+                speeches = await generate_werewolf_speeches(
+                    game,
+                    mode=speech_mode,
+                    llm_call=llm_call,
+                    timeout=5.5,
+                )
+            except Exception as exc:
+                logger.debug(
+                    "[GameCompanion] 狼人杀 AI 批量发言异常，回退规则模式: %s", exc
+                )
+                speeches = await generate_werewolf_speeches(game, mode="rule")
+            await self.manager.apply_party_ai_speeches(
+                room, game_type, round_num, speeches
+            )
+        finally:
+            inflight.discard(key)
 
     async def _call_v13_llm(
         self, room: GameRoom, system_prompt: str, user_prompt: str
