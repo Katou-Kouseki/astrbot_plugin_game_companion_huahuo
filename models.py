@@ -746,6 +746,8 @@ class GameRoom:
     _state_waiters: list[asyncio.Event] = field(default_factory=list, repr=False)
     messages: list[dict[str, object]] = field(default_factory=list)
     next_message_id: int = 1
+    round_start_message_id: int = 1
+    recent_recaps: list[dict[str, Any]] = field(default_factory=list, repr=False)
     chat_transcripts: dict[str, list[dict[str, str]]] = field(default_factory=dict)
     close_reason: str = ""
     last_commentary_at: float = 0.0
