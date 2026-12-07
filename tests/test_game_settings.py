@@ -28,8 +28,13 @@ def test_settings_snapshot_contains_every_game_and_editable_values() -> None:
 
     snapshot = plugin._game_settings_snapshot()
 
+    from astrbot_plugin_game_companion_huahuo.main import GAME_CATALOG
+
     games = {item["game_type"]: item for item in snapshot["games"]}
-    assert set(games) == {
+    # 设置快照必须覆盖目录中登记的每一款游戏（含上游并入的新玩法）
+    assert set(games) == {item["game_type"] for item in GAME_CATALOG}
+    # 花火原有 10 款必须始终保留
+    assert set(games) >= {
         "gomoku",
         "xiangqi",
         "weiqi",

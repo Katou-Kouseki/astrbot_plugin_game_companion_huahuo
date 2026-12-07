@@ -5,7 +5,7 @@ import hashlib
 import secrets
 import time
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from .blackjack import BlackjackGame
 from .draw_guess import DrawGuessGame
@@ -17,6 +17,99 @@ from .turtle_soup import TurtleSoupGame
 from .undercover import UndercoverGame
 from .weiqi import WeiqiGame
 from .xiangqi import XiangqiGame
+from .auto_battler import AutoBattlerGame
+from .avalon import AvalonGame
+from .azul import AzulGame
+from .battleship import BattleshipGame
+from .blokus import BlokusGame
+from .bomb_defusal import BombDefusalGame
+from .boss_raid import BossRaidGame
+from .carcassonne import CarcassonneGame
+from .chain_reaction import ChainReactionGame
+from .chess_game import ChessGame
+from .codenames_duet import CodenamesDuetGame
+from .connect4 import Connect4Game
+from .coop_minesweeper import CoopMinesweeperGame
+from .custom_board import CustomBoardGame
+from .da_vinci_code import DaVinciCodeGame
+from .doudizhu import DoudizhuGame
+from .draw_relay import DrawRelayGame
+from .exploding_kittens import ExplodingKittensGame
+from .fate_roulette import FateRouletteGame
+from .game_2048 import Game2048
+from .go_game import GoGame
+from .hanabi import HanabiGame
+from .hive_game import HiveGame
+from .laser_chess import LaserChessGame
+from .liars_bar import LiarsBarGame
+from .liars_dice import LiarsDiceGame
+from .love_letter import LoveLetterGame
+from .ludo import LudoGame
+from .mahjong import MahjongGame
+from .mastermind import MastermindGame
+from .micro_mystery import MicroMysteryGame
+from .mini_monopoly import MiniMonopolyGame
+from .mini_trpg import MiniTrpgGame
+from .old_maid import OldMaidGame
+from .peggle import PeggleGame
+from .planet_merge import PlanetMergeGame
+from .spire_climb import SpireClimbGame
+from .splendor import SplendorGame
+from .starlight_auction import StarlightAuctionGame
+from .starlight_chase import StarlightChaseGame
+from .starlight_court import StarlightCourtGame
+from .starlight_echo import StarlightEchoGame
+from .starlight_rhythm import StarlightRhythmGame
+from .starlight_settlers import StarlightSettlersGame
+from .texas_holdem import TexasHoldemGame
+from .the_mind import TheMindGame
+from .truth_or_dare import TruthOrDareGame
+from .tsuro import TsuroGame
+from .twenty_questions import TwentyQuestionsGame, TwentyQuestionsMode
+from .uno import UnoGame
+from .wavelength import WavelengthGame
+from .werewolf import WerewolfGame
+from .word_connections import WordConnectionsGame
+
+V13_DUEL_GAME_CLASSES = (
+    ChessGame,
+    GoGame,
+    HiveGame,
+    Game2048,
+)
+V13_MULTI_GAME_CLASSES = (
+    DoudizhuGame,
+    MahjongGame,
+    SplendorGame,
+    LoveLetterGame,
+    DaVinciCodeGame,
+    ExplodingKittensGame,
+    WavelengthGame,
+    MicroMysteryGame,
+)
+V13_GAME_CLASSES = (*V13_DUEL_GAME_CLASSES, *V13_MULTI_GAME_CLASSES)
+
+V15_DUEL_GAME_CLASSES = (
+    PlanetMergeGame,
+    WordConnectionsGame,
+    StarlightEchoGame,
+    StarlightRhythmGame,
+    SpireClimbGame,
+)
+V15_MULTI_GAME_CLASSES = (
+    StarlightAuctionGame,
+    MiniMonopolyGame,
+    StarlightSettlersGame,
+    AutoBattlerGame,
+    StarlightChaseGame,
+    BlokusGame,
+    CarcassonneGame,
+    StarlightCourtGame,
+    MiniTrpgGame,
+)
+V15_GAME_CLASSES = (*V15_DUEL_GAME_CLASSES, *V15_MULTI_GAME_CLASSES)
+V13_ALL_GAME_CLASSES = V13_GAME_CLASSES
+V15_ALL_GAME_CLASSES = V15_GAME_CLASSES
 
 RoomSource = Literal["group", "private"]
 
@@ -47,8 +140,68 @@ def _public_identity(qq: object) -> str:
 
 
 GameType = Literal[
-    "gomoku", "xiangqi", "weiqi", "tictactoe", "othello", "turtle_soup",
-    "pig_dice", "draw_guess", "blackjack", "undercover",
+    "gomoku",
+    "xiangqi",
+    "tictactoe",
+    "othello",
+    "connect4",
+    "liars_dice",
+    "battleship",
+    "mastermind",
+    "twenty_questions",
+    "fate_roulette",
+    "ludo",
+    "liars_bar",
+    "old_maid",
+    "custom_board",
+    "truth_or_dare",
+    "hanabi",
+    "bomb_defusal",
+    "boss_raid",
+    "coop_minesweeper",
+    "codenames_duet",
+    "the_mind",
+    "laser_chess",
+    "azul",
+    "chain_reaction",
+    "tsuro",
+    "peggle",
+    "turtle_soup",
+    "pig_dice",
+    "draw_guess",
+    "blackjack",
+    "werewolf",
+    "avalon",
+    "undercover",
+    "uno",
+    "draw_relay",
+    "texas_holdem",
+    "chess",
+    "go",
+    "hive",
+    "game_2048",
+    "doudizhu",
+    "mahjong",
+    "splendor",
+    "love_letter",
+    "da_vinci_code",
+    "exploding_kittens",
+    "wavelength",
+    "micro_mystery",
+    "planet_merge",
+    "word_connections",
+    "starlight_echo",
+    "starlight_rhythm",
+    "spire_climb",
+    "starlight_auction",
+    "mini_monopoly",
+    "starlight_settlers",
+    "auto_battler",
+    "starlight_chase",
+    "blokus",
+    "carcassonne",
+    "starlight_court",
+    "mini_trpg",
 ]
 # 有「棋力档位」的玩法：管理台允许在这些房间上直接切换 easy/normal/hard。
 DIFFICULTY_GAME_TYPES: frozenset[str] = frozenset(
@@ -485,6 +638,11 @@ class GameRoom:
     participant_names: dict[str, str] = field(default_factory=dict)
     round_participant_qqs: set[str] = field(default_factory=set)
     multiplayer: MultiplayerState = field(default_factory=MultiplayerState)
+    # 上游 v0.13/v0.15 新游戏实例：与原有 room.game 并存，避免改动现有玩法分支。
+    party_game: Any = None
+    v13_game: Any = None
+    v15_game: Any = None
+    party_defaults: dict[str, Any] = field(default_factory=dict)
     game: (
         GomokuGame
         | OthelloGame
@@ -510,6 +668,59 @@ class GameRoom:
             "draw_guess": GameScore(),
             "blackjack": GameScore(),
             "undercover": GameScore(),
+            "connect4": GameScore(),
+            "liars_dice": GameScore(),
+            "battleship": GameScore(),
+            "mastermind": GameScore(),
+            "twenty_questions": GameScore(),
+            "fate_roulette": GameScore(),
+            "ludo": GameScore(),
+            "liars_bar": GameScore(),
+            "old_maid": GameScore(),
+            "custom_board": GameScore(),
+            "truth_or_dare": GameScore(),
+            "hanabi": GameScore(),
+            "bomb_defusal": GameScore(),
+            "boss_raid": GameScore(),
+            "coop_minesweeper": GameScore(),
+            "codenames_duet": GameScore(),
+            "the_mind": GameScore(),
+            "laser_chess": GameScore(),
+            "azul": GameScore(),
+            "chain_reaction": GameScore(),
+            "tsuro": GameScore(),
+            "peggle": GameScore(),
+            "werewolf": GameScore(),
+            "avalon": GameScore(),
+            "uno": GameScore(),
+            "draw_relay": GameScore(),
+            "texas_holdem": GameScore(),
+            "chess": GameScore(),
+            "go": GameScore(),
+            "hive": GameScore(),
+            "game_2048": GameScore(),
+            "doudizhu": GameScore(),
+            "mahjong": GameScore(),
+            "splendor": GameScore(),
+            "love_letter": GameScore(),
+            "da_vinci_code": GameScore(),
+            "exploding_kittens": GameScore(),
+            "wavelength": GameScore(),
+            "micro_mystery": GameScore(),
+            "planet_merge": GameScore(),
+            "word_connections": GameScore(),
+            "starlight_echo": GameScore(),
+            "starlight_rhythm": GameScore(),
+            "spire_climb": GameScore(),
+            "starlight_auction": GameScore(),
+            "mini_monopoly": GameScore(),
+            "starlight_settlers": GameScore(),
+            "auto_battler": GameScore(),
+            "starlight_chase": GameScore(),
+            "blokus": GameScore(),
+            "carcassonne": GameScore(),
+            "starlight_court": GameScore(),
+            "mini_trpg": GameScore(),
         }
     )
     turtle_soup_stats: TurtleSoupStats = field(default_factory=TurtleSoupStats)
@@ -528,6 +739,11 @@ class GameRoom:
     player_win_counts: dict[str, dict[str, object]] = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
     chat_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+
+    @property
+    def active_game(self) -> Any:
+        """当前 games instance，新玩法优先、老玩法兜底。"""
+        return self.v15_game or self.v13_game or self.party_game or self.game
 
     @property
     def player(self) -> Visitor | None:
@@ -909,6 +1125,41 @@ class GameRoom:
                 )
             ],
             "game": (
+                # 上游新游戏：优先于原有 10 款，完全不改动下面的既有分支。
+                self.v15_game.public_snapshot(
+                    "human"
+                    if bool(visitor and visitor.token in player_tokens)
+                    else "spectator"
+                )
+                if isinstance(self.v15_game, V15_DUEL_GAME_CLASSES)
+                else self.v15_game.public_snapshot(
+                    visitor.number if visitor else None
+                )
+                if isinstance(self.v15_game, V15_MULTI_GAME_CLASSES)
+                else self.v13_game.snapshot(
+                    viewer_number=visitor.number if visitor else None,
+                    viewer_is_player=bool(
+                        visitor and visitor.token in player_tokens
+                    ),
+                )
+                if isinstance(self.v13_game, V13_GAME_CLASSES)
+                else self.party_game.snapshot(
+                    viewer_number=visitor.number if visitor else None,
+                    viewer_is_player=bool(
+                        visitor and visitor.token in player_tokens
+                    ),
+                )
+                if isinstance(
+                    self.party_game,
+                    (
+                        WerewolfGame,
+                        AvalonGame,
+                        UnoGame,
+                        DrawRelayGame,
+                        TexasHoldemGame,
+                    ),
+                )
+                else (
                 # 答案只在结束后下发：以前「玩家席成员」就能拿到 answer，
                 # 打开 Network 面板直接看谜底，等于把整个玩法变成送分题。
                 self.game.snapshot(
@@ -941,6 +1192,7 @@ class GameRoom:
                 else self.game.snapshot()
                 if self.game
                 else None
+                )
             ),
             "score": {
                 "human": self.human_wins,

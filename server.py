@@ -17,10 +17,453 @@ from .models import GameRoom, soup_reveal_required
 from .room_manager import RoomManager
 
 
+class GameActionUnavailable(RuntimeError):
+    """新增游戏的 manager 方法尚未接入。"""
+
+
+def _game_text(value: Any) -> str:
+    return str(value or "")
+
+
+def _game_int(value: Any, default: int | None = None) -> int | None:
+    return int(value) if value is not None else default
+
+
+def _require_game_method(server: "GameRoomServer", method_name: str) -> Any:
+    method = getattr(server.manager, method_name, None)
+    if not callable(method):
+        raise GameActionUnavailable(f"游戏操作尚未接入：{method_name}")
+    return method
+
+
+async def _call_game_action(
+    server: "GameRoomServer", method_name: str, *args: Any, **kwargs: Any
+) -> dict[str, Any]:
+    method = _require_game_method(server, method_name)
+    return await method(*args, **kwargs) or {}
+
+
+# 以下适配器逐个复刻上游 v0.15.0 server.py 的参数解析与 manager 调用签名。
+async def _ga_liars_dice(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_liars_dice_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        quantity=_game_int(payload.get("quantity")),
+        face=_game_int(payload.get("face")),
+    )
+
+
+async def _ga_battleship_setup(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_battleship_setup",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        ship_id=_game_text(payload.get("ship_id")),
+        row=_game_int(payload.get("row")),
+        col=_game_int(payload.get("col")),
+        orientation=_game_text(payload.get("orientation")) or "h",
+    )
+
+
+async def _ga_battleship_fire(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_battleship_fire",
+        room,
+        token,
+        row=int(payload.get("row", -1)),
+        col=int(payload.get("col", -1)),
+    )
+
+
+async def _ga_mastermind(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_mastermind_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        guess=payload.get("guess"),
+        code=payload.get("code"),
+        mode=_game_text(payload.get("mode")),
+    )
+
+
+async def _ga_twenty_questions_ask(server, room, token, payload) -> dict[str, Any]:
+    method = _require_game_method(server, "begin_twenty_questions_ask")
+    game, cleaned, fast_entry = await method(
+        room, token, _game_text(payload.get("text"))
+    )
+    return {
+        "question": cleaned,
+        "fast_path": fast_entry is not None,
+        "entry": fast_entry or {},
+    }
+
+
+async def _ga_twenty_questions_hint(server, room, token, payload) -> dict[str, Any]:
+    method = _require_game_method(server, "request_twenty_questions_hint")
+    return {"hint": await method(room, token)}
+
+
+async def _ga_twenty_questions_verdict(server, room, token, payload) -> dict[str, Any]:
+    method = _require_game_method(server, "record_twenty_questions_verdict")
+    _game, entry, needs_bot_turn = await method(
+        room,
+        token,
+        _game_text(payload.get("verdict")),
+        note=_game_text(payload.get("note")),
+    )
+    return {"entry": entry, "bot_turn": None, "finished": not needs_bot_turn}
+
+
+async def _ga_twenty_questions_mode(server, room, token, payload) -> dict[str, Any]:
+    mode = _game_text(payload.get("mode")).strip().lower()
+    await _call_game_action(server, "switch_twenty_questions_mode", room, token, mode)
+    return {"mode": mode}
+
+
+async def _ga_fate_roulette(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_fate_roulette_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        target=_game_text(payload.get("target")),
+        slot_index=_game_int(payload.get("slot_index")),
+    )
+
+
+async def _ga_ludo(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_ludo_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        plane_index=_game_int(payload.get("plane_index")),
+    )
+
+
+async def _ga_liars_bar(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_liars_bar_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        card_indices=payload.get("card_indices"),
+    )
+
+
+async def _ga_old_maid(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_old_maid_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        slot_index=_game_int(payload.get("slot_index")),
+    )
+
+
+async def _ga_custom_board(server, room, token, payload) -> dict[str, Any]:
+    cell_index = payload.get("index")
+    cell_value = payload.get("value")
+    return await _call_game_action(
+        server,
+        "player_custom_board_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        preset_id=_game_text(payload.get("preset_id")),
+        template=payload.get("template"),
+        index=_game_int(cell_index),
+        title=_game_text(payload.get("title")),
+        text=_game_text(payload.get("text")),
+        effect=_game_text(payload.get("effect")) or "none",
+        value=int(cell_value) if cell_value is not None else 0,
+        skipped=bool(payload.get("skipped") or payload.get("skip")),
+    )
+
+
+async def _ga_truth_or_dare(server, room, token, payload) -> dict[str, Any]:
+    custom_cards = (
+        payload.get("custom_cards")
+        if isinstance(payload.get("custom_cards"), dict)
+        else None
+    )
+    return await _call_game_action(
+        server,
+        "player_truth_or_dare_action",
+        room,
+        token,
+        _game_text(payload.get("action")).strip().lower(),
+        target=_game_text(payload.get("target")),
+        kind=_game_text(payload.get("kind")),
+        tier=_game_text(payload.get("tier")),
+        custom_cards=custom_cards,
+    )
+
+
+async def _ga_hanabi(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_hanabi_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        clue_type=_game_text(payload.get("clue_type")),
+        value=payload.get("value"),
+        slot_index=_game_int(payload.get("slot_index")),
+    )
+
+
+async def _ga_bomb_defusal(server, room, token, payload) -> dict[str, Any]:
+    module_index = payload.get("module_index")
+    if module_index is None:
+        raise ValueError("拆弹操作需要提供 module_index")
+    action = _game_text(payload.get("action")).strip().lower()
+    nested = payload.get("payload")
+    nested = dict(nested) if isinstance(nested, dict) else {}
+    if action in {"", "act_module"}:
+        return await _call_game_action(
+            server,
+            "bomb_defusal_act_module",
+            room,
+            token,
+            int(module_index),
+            nested,
+        )
+    if action == "request_brief":
+        return await _call_game_action(
+            server, "bomb_defusal_request_brief", room, token, int(module_index)
+        )
+    raise ValueError("双人拆弹操作只能是 act_module 或 request_brief")
+
+
+async def _ga_boss_raid(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_boss_raid_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        card_index=_game_int(payload.get("card_index")),
+        target=_game_text(payload.get("target")),
+    )
+
+
+async def _ga_coop_minesweeper(server, room, token, payload) -> dict[str, Any]:
+    enabled = payload.get("enabled")
+    return await _call_game_action(
+        server,
+        "player_coop_minesweeper_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        row=_game_int(payload.get("row")),
+        col=_game_int(payload.get("col")),
+        enabled=bool(enabled) if enabled is not None else None,
+    )
+
+
+async def _ga_codenames_duet(server, room, token, payload) -> dict[str, Any]:
+    action = _game_text(payload.get("action")).strip().lower() or "guess"
+    if action == "guess":
+        index = payload.get("index")
+        if index is None:
+            raise ValueError("猜词需要提供词卡编号 index")
+        return await _call_game_action(
+            server, "codenames_duet_guess", room, token, int(index)
+        )
+    if action == "end_turn":
+        return await _call_game_action(
+            server, "codenames_duet_end_turn", room, token
+        )
+    if action == "give_clue":
+        clue = _game_text(payload.get("clue")).strip()
+        count = payload.get("count")
+        if not clue or count is None:
+            raise ValueError("提交暗号需要提供 clue 和 count")
+        method = _require_game_method(server, "codenames_duet_begin_bot_guess")
+        _game, clue_event = await method(room, token, clue, int(count))
+        return {"action": "give_clue", "event": clue_event}
+    raise ValueError("双人代号操作只能是 guess、end_turn 或 give_clue")
+
+
+async def _ga_the_mind(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_the_mind_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        signal=_game_text(payload.get("signal")),
+    )
+
+
+async def _ga_laser_chess(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_laser_chess_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        from_r=payload.get("from_r"),
+        from_c=payload.get("from_c"),
+        to_r=payload.get("to_r"),
+        to_c=payload.get("to_c"),
+    )
+
+
+async def _ga_azul(server, room, token, payload) -> dict[str, Any]:
+    target_row = payload.get("target_row")
+    return await _call_game_action(
+        server,
+        "player_azul_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        source=_game_text(payload.get("source")),
+        factory_index=payload.get("factory_index"),
+        color=_game_text(payload.get("color")),
+        target_row=0 if target_row is None else target_row,
+    )
+
+
+async def _ga_chain_reaction(server, room, token, payload) -> dict[str, Any]:
+    r = payload.get("r")
+    if r is None:
+        r = payload.get("row")
+    c = payload.get("c")
+    if c is None:
+        c = payload.get("col")
+    return await _call_game_action(
+        server,
+        "player_chain_reaction_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        r=r,
+        c=c,
+    )
+
+
+async def _ga_tsuro(server, room, token, payload) -> dict[str, Any]:
+    rotation = payload.get("rotation")
+    return await _call_game_action(
+        server,
+        "player_tsuro_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        hand_index=payload.get("hand_index"),
+        rotation=0 if rotation is None else rotation,
+    )
+
+
+async def _ga_peggle(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_peggle_action",
+        room,
+        token,
+        _game_text(payload.get("action")),
+        angle_deg=payload.get("angle_deg"),
+    )
+
+
+def _payload_action_adapter(method_name: str):
+    """werewolf / avalon / uno / draw_relay / texas_holdem / v13 / v15。"""
+    async def adapter(server, room, token, payload) -> dict[str, Any]:
+        method = _require_game_method(server, method_name)
+        if method_name in {"v13_action", "v15_action"}:
+            return await method(room, token, payload) or {}
+        return await method(
+            room, token, _game_text(payload.get("action")), payload
+        ) or {}
+
+    return adapter
+
+
 class GameRoomServer:
     """Serve the mobile game UI without sharing AstrBot's dashboard port."""
 
-    ASSETS = {"index.html", "app.css", "app.js", "lucide.min.js", "background.webp"}
+    ASSETS = {
+        "index.html",
+        "app.css",
+        "app.js",
+        "lucide.min.js",
+        "background.webp",
+        # 上游 v0.13 / v0.15 前端资源白名单
+        "games_v4.js",
+        "features_v4.js",
+        "v4.css",
+        "games_v5.js",
+        "v5.css",
+        "games_v7.js",
+        "v7.css",
+        "games_v9.js",
+        "v9.css",
+        "games_v10.js",
+        "v10.css",
+        "games_v13_a.js",
+        "games_v13_b.js",
+        "v13_a.css",
+        "v13_b.css",
+        "games_v15_a.js",
+        "games_v15_b.js",
+        "games_v15_c.js",
+        "v15_a.css",
+        "v15_b.css",
+        "v15_c.css",
+        "starlight_sky.js",
+        "starlight.css",
+        "guest_bots.js",
+        "guest_bots.css",
+    }
+    # (路径片段, RoomManager 方法名, 参数适配器)；不含 undercover/action（我方语义不同）
+    _GAME_ACTION_ROUTES: tuple[tuple[str, str, Any], ...] = (
+        ("liars_dice/action", "player_liars_dice_action", _ga_liars_dice),
+        ("battleship/setup", "player_battleship_setup", _ga_battleship_setup),
+        ("battleship/fire", "player_battleship_fire", _ga_battleship_fire),
+        ("mastermind/action", "player_mastermind_action", _ga_mastermind),
+        ("twenty_questions/ask", "begin_twenty_questions_ask", _ga_twenty_questions_ask),
+        ("twenty_questions/hint", "request_twenty_questions_hint", _ga_twenty_questions_hint),
+        ("twenty_questions/verdict", "record_twenty_questions_verdict", _ga_twenty_questions_verdict),
+        ("twenty_questions/mode", "switch_twenty_questions_mode", _ga_twenty_questions_mode),
+        ("fate_roulette/action", "player_fate_roulette_action", _ga_fate_roulette),
+        ("ludo/action", "player_ludo_action", _ga_ludo),
+        ("liars_bar/action", "player_liars_bar_action", _ga_liars_bar),
+        ("old_maid/action", "player_old_maid_action", _ga_old_maid),
+        ("custom_board/action", "player_custom_board_action", _ga_custom_board),
+        ("truth_or_dare/action", "player_truth_or_dare_action", _ga_truth_or_dare),
+        ("hanabi/action", "player_hanabi_action", _ga_hanabi),
+        ("boss_raid/action", "player_boss_raid_action", _ga_boss_raid),
+        ("coop_minesweeper/action", "player_coop_minesweeper_action", _ga_coop_minesweeper),
+        ("the_mind/action", "player_the_mind_action", _ga_the_mind),
+        ("laser_chess/action", "player_laser_chess_action", _ga_laser_chess),
+        ("azul/action", "player_azul_action", _ga_azul),
+        ("chain_reaction/action", "player_chain_reaction_action", _ga_chain_reaction),
+        ("tsuro/action", "player_tsuro_action", _ga_tsuro),
+        ("peggle/action", "player_peggle_action", _ga_peggle),
+        ("bomb_defusal/action", "bomb_defusal_act_module", _ga_bomb_defusal),
+        ("codenames_duet/action", "codenames_duet_guess", _ga_codenames_duet),
+        ("werewolf/action", "werewolf_action", _payload_action_adapter("werewolf_action")),
+        ("avalon/action", "avalon_action", _payload_action_adapter("avalon_action")),
+        ("uno/action", "uno_action", _payload_action_adapter("uno_action")),
+        ("draw_relay/action", "draw_relay_action", _payload_action_adapter("draw_relay_action")),
+        ("texas_holdem/action", "texas_holdem_action", _payload_action_adapter("texas_holdem_action")),
+        ("v13/action", "v13_action", _payload_action_adapter("v13_action")),
+        ("v15/action", "v15_action", _payload_action_adapter("v15_action")),
+    )
     TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{8,80}")
     TRUSTED_BROWSER_COOKIE = "game_companion_device"
 
@@ -212,6 +655,12 @@ class GameRoomServer:
         app.router.add_get(
             "/api/room/{access_token}/avatar", self._avatar_proxy
         )
+        # 上游 v0.13 / v0.15 新游戏动作：统一走 payload 分发，避免改动现有路由
+        for path, _method_name, adapter in self._GAME_ACTION_ROUTES:
+            app.router.add_post(
+                f"/api/room/{{access_token}}/{path}",
+                self._game_action_handler(adapter),
+            )
         return app
 
     async def stop(self) -> None:
@@ -1407,6 +1856,31 @@ class GameRoomServer:
         # 必须放在最后——指纹覆盖这里之前的所有字段。
         snapshot["rev"] = self._snapshot_rev(snapshot)
         return snapshot
+
+    def _room_snapshot(self, room: GameRoom, visitor_token: str) -> dict[str, Any]:
+        """新游戏 action 的快照入口，复用花火现有的房间快照逻辑。"""
+        return self._room_payload(room, visitor_token)
+
+    def _game_action_handler(self, adapter: Any):
+        """生成统一的新游戏动作 handler（只新增，不动任何现有 handler）。"""
+        async def handler(request: web.Request) -> web.Response:
+            self._require_origin(request)
+            room = self._room(request)
+            payload = await self._payload(request)
+            visitor_token = str(payload.get("visitor_token") or "")
+            try:
+                result = await adapter(self, room, visitor_token, payload)
+            except GameActionUnavailable as exc:
+                return web.json_response(
+                    {"status": "error", "message": str(exc)},
+                    status=503,
+                    headers=self._headers("application/json"),
+                )
+            return self._response(
+                {**(result or {}), "room": self._room_snapshot(room, visitor_token)}
+            )
+
+        return handler
 
     @staticmethod
     def _snapshot_rev(snapshot: dict[str, Any]) -> str:

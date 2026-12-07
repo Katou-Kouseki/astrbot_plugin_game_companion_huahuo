@@ -1055,5 +1055,588 @@
         "hint": "由陪伴插件统一执行冷却；0 表示不增加该能力自己的额外冷却。"
       }
     }
+  },
+  "connect4": {
+    "description": "四子棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用四子棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "liars_dice": {
+    "description": "大话骰",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用大话骰",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "battleship": {
+    "description": "海战棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用海战棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "mastermind": {
+    "description": "珠玑妙算",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用珠玑妙算",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "twenty_questions": {
+    "description": "20问",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用20问",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "fate_roulette": {
+    "description": "命运轮盘",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用命运轮盘",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "ludo": {
+    "description": "飞行棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用飞行棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "liars_bar": {
+    "description": "骗子酒馆",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用骗子酒馆",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "old_maid": {
+    "description": "抽鬼牌",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用抽鬼牌",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "custom_board": {
+    "description": "自定义冒险棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用自定义冒险棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "truth_or_dare": {
+    "description": "真心话大冒险",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用真心话大冒险",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "hanabi": {
+    "description": "烟花协奏",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用烟花协奏",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "bomb_defusal": {
+    "description": "双人拆弹",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用双人拆弹",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "boss_raid": {
+    "description": "秘境共斗",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用秘境共斗",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "coop_minesweeper": {
+    "description": "协力扫雷",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用协力扫雷",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "codenames_duet": {
+    "description": "双人代号",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用双人代号",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "the_mind": {
+    "description": "心灵感应",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用心灵感应",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "laser_chess": {
+    "description": "星镜折射",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星镜折射",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "azul": {
+    "description": "琉璃花窗",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用琉璃花窗",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "chain_reaction": {
+    "description": "量子链爆",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用量子链爆",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "tsuro": {
+    "description": "星河航道",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星河航道",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "peggle": {
+    "description": "星辉弹珠",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星辉弹珠",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "werewolf": {
+    "description": "月影狼人杀",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用月影狼人杀",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "avalon": {
+    "description": "阿瓦隆",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用阿瓦隆",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "uno": {
+    "description": "霓虹UNO",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用霓虹UNO",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "draw_relay": {
+    "description": "灵魂画手传声筒",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用灵魂画手传声筒",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "texas_holdem": {
+    "description": "星曜德州扑克",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星曜德州扑克",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "chess": {
+    "description": "国际象棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用国际象棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "go": {
+    "description": "迷你围棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用迷你围棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "hive": {
+    "description": "昆虫棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用昆虫棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "game_2048": {
+    "description": "星穹2048",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹2048",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "doudizhu": {
+    "description": "斗地主",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用斗地主",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "mahjong": {
+    "description": "星穹麻将",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹麻将",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "splendor": {
+    "description": "璀璨宝石",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用璀璨宝石",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "love_letter": {
+    "description": "星穹密信",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹密信",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "da_vinci_code": {
+    "description": "达芬奇密码",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用达芬奇密码",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "exploding_kittens": {
+    "description": "超新星炸弹猫",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用超新星炸弹猫",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "wavelength": {
+    "description": "星盘波长",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星盘波长",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "micro_mystery": {
+    "description": "迷你搜证推理",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用迷你搜证推理",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "planet_merge": {
+    "description": "行星大合成",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用行星大合成",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "word_connections": {
+    "description": "星穹连词",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹连词",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "starlight_echo": {
+    "description": "星盘回响",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星盘回响",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "starlight_rhythm": {
+    "description": "星轨节拍",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星轨节拍",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "spire_climb": {
+    "description": "星穹爬塔",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹爬塔",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "starlight_auction": {
+    "description": "星穹拍卖行",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹拍卖行",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "mini_monopoly": {
+    "description": "迷你星际大富翁",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用迷你星际大富翁",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "starlight_settlers": {
+    "description": "星海拓荒",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星海拓荒",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "auto_battler": {
+    "description": "星穹迷你自走棋",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹迷你自走棋",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "starlight_chase": {
+    "description": "星海追凶",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星海追凶",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "blokus": {
+    "description": "星界拼砖",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星界拼砖",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "carcassonne": {
+    "description": "星界卡卡颂",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星界卡卡颂",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "starlight_court": {
+    "description": "星穹荒诞法庭",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用星穹荒诞法庭",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "mini_trpg": {
+    "description": "10回合微跑团",
+    "type": "object",
+    "items": {
+      "enabled": {
+        "description": "启用10回合微跑团",
+        "type": "bool",
+        "default": true
+      }
+    }
   }
 }
