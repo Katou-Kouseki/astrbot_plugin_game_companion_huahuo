@@ -83,6 +83,13 @@
   --gc-font-serif: "Noto Serif SC", "Songti SC", serif;
 }
 
+/* hidden 属性必须真正隐藏节点。上游 v4/v5/v7/v9/v10/v13/v15 的舞台样式
+   大量写了 display:flex，会盖过浏览器默认的 [hidden]{display:none}，
+   导致五子棋房间把几十个新游戏舞台一起渲染出来。这里统一兜底。 */
+[hidden] {
+  display: none !important;
+}
+
 /* 观星台根节点默认隐藏。CSP 的 style-src 'self' 禁止内联 style 属性，
    因此统一用 hidden 属性控制，避免房间页面被观星台节点遮挡成白屏。 */
 #starlightLayerRoot[hidden] {

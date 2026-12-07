@@ -92,7 +92,7 @@ def test_metadata_registers_default_management_page() -> None:
     for view in metadata["pages"]:
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", view["name"])
         assert (ROOT / "pages" / view["name"] / "index.html").is_file()
-    assert metadata["version"] == "0.7.8"
+    assert metadata["version"] == "0.7.9"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -138,6 +138,24 @@ def test_room_page_keeps_starlight_root_hidden_without_inline_style() -> None:
     assert "root.hidden = false" in script
     assert "root.hidden = true" in script
     assert "#starlightLayerRoot[hidden]" in css
+
+
+def test_hidden_attribute_overrides_upstream_stage_display() -> None:
+    """新游戏的 display:flex 舞台不能盖过 hidden 属性，否则切玩法会一堆舞台同时出现。"""
+    css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
+
+    assert re.search(r"\[hidden\]\s*\{\s*display:\s*none\s*!important", css), (
+        "app.css 必须有全局 [hidden] 兜底规则"
+    )
+
+
+def test_admin_room_peek_gate_explains_missing_binding_code() -> None:
+    """管理员房间没有自助绑定码，弹窗必须明确说明，而不是让用户干等。"""
+    script = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+
+    assert '"等待管理员绑定玩家"' in script
+    assert "不提供自助绑定码" in script
+    assert "room.admin_room" in script
 
 
 def test_room_main_is_not_nested_inside_starlight_root() -> None:

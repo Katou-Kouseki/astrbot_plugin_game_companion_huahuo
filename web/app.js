@@ -2449,6 +2449,18 @@
     const rememberOption = document.getElementById("peekRememberOption");
     const rememberInput = document.getElementById("peekRemember");
     const statusEl = document.getElementById("peekStatus");
+    const headerTitle = document.querySelector("#peekGate .peek-header h2");
+    const description = document.querySelector("#peekGate .peek-desc");
+    if (headerTitle) {
+      headerTitle.textContent = room.admin_room
+        ? "等待管理员绑定玩家"
+        : "绑定 QQ 加入对局";
+    }
+    if (description) {
+      description.textContent = room.admin_room
+        ? "这是管理员创建的房间，不提供自助绑定码；请联系管理员在管理台绑定玩家，或使用已登录 AstrBot 的浏览器刷新。"
+        : "请先绑定你的 QQ 身份，绑定成功后即可进入房间查看对局。";
+    }
     const token = room.identity_token || "";
     document.getElementById("peekToken").textContent = token || "--------";
     const inline = document.getElementById("peekTokenInline");
