@@ -2736,6 +2736,7 @@ class GameCompanionPlugin(Star):
             gomoku_engine=self.gomoku_engine,
             global_stats_path=self.data_dir / "global_leaderboard.json",
             event_callback=self._on_room_event,
+            v13_llm_callback=self._call_v13_llm,
         )
         self.room_server = GameRoomServer(
             self,
@@ -7650,6 +7651,33 @@ class GameCompanionPlugin(Star):
         remaining = self._llm_cooldown_until() - time.monotonic()
         if remaining > 0:
             await asyncio.sleep(min(remaining, self.LLM_COOLDOWN_CAP))
+
+    async def _call_v13_llm(
+        self, room: GameRoom, system_prompt: str, user_prompt: str
+    ) -> str:
+        """轻量文本玩法的可选模型回调；失败时回退规则引擎，不影响主 LLM 链路。"""
+        if room.game_type == "starlight_court" and not getattr(
+            self, "starlight_court_ai_judge_enabled", True
+        ):
+            return ""
+        if room.game_type == "mini_trpg" and not getattr(
+            self, "mini_trpg_ai_dm_enabled", True
+        ):
+            return ""
+        try:
+            return await self._call_room_model(
+                room,
+                system_prompt=system_prompt,
+                prompt=user_prompt,
+                timeout=15,
+                retry_delays=(),
+                queue_timeout=5,
+            )
+        except Exception as exc:
+            logger.debug(
+                "[GameCompanion] 轻量游戏模型调用异常（回退规则引擎）: %s", exc
+            )
+            return ""
 
     async def _call_room_model(
         self,

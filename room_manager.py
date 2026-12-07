@@ -607,6 +607,7 @@ class RoomManager:
         gomoku_engine: RapfiService | None = None,
         global_stats_path: str | Path | None = None,
         event_callback: RoomCallback | None = None,
+        v13_llm_callback: Any | None = None,
     ) -> None:
         self.max_group_rooms = max(0, int(max_group_rooms))
         self.max_private_rooms = max(0, int(max_private_rooms))
@@ -695,8 +696,8 @@ class RoomManager:
         self.gomoku_engine = gomoku_engine
         self.event_callback = event_callback
         # 上游 v0.13/v0.15 新游戏采用的可选回调与默认值；未注入时全部走本地规则。
-        self.v13_llm_callback = None
-        self.v15_llm_callback = None
+        self.v13_llm_callback = v13_llm_callback
+        self.v15_llm_callback = v13_llm_callback
         self.go_board_size = 9
         self.mahjong_default_players = 2
         self.wavelength_target_score = 10

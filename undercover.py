@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+import re
 import time
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -10,6 +11,27 @@ from uuid import uuid4
 
 UCCamp = str  # "civilian" | "undercover" | "whiteboard" | "none"
 UCPhase = str  # "idle" | "preparing" | "speech" | "voting" | "pk" | "finished"
+
+
+_NORM_RE = re.compile(r"[\s\W_]+")
+
+
+def _norm_text(value: str) -> str:
+    """归一化文本：去空白与标点，供词条泄露检测复用。"""
+    return _NORM_RE.sub("", str(value or "").strip().lower())
+
+
+def contains_secret_word(secret_word: str, text: str) -> bool:
+    """判断发言是否字面包含词条（原文或归一化后），供 party_ai 复用。"""
+    raw_word = str(secret_word or "").strip().lower()
+    raw_text = str(text or "").strip().lower()
+    if not raw_word or not raw_text:
+        return False
+    if raw_word in raw_text:
+        return True
+    norm_word = _norm_text(raw_word)
+    norm_text = _norm_text(raw_text)
+    return bool(norm_word and norm_text and norm_word in norm_text)
 
 
 def _text_similarity(a: str, b: str) -> float:
