@@ -592,6 +592,7 @@
 
   function applyTheme(theme) {
     document.body.classList.toggle("dark", theme === "dark");
+    window.StarlightSky?.setTheme?.(theme);
     const iconEl = document.getElementById("themeIcon");
     if (iconEl) {
       iconEl.setAttribute("data-lucide", theme === "dark" ? "sun" : "moon");
@@ -604,17 +605,54 @@
     writePreference(THEME_KEY, theme);
   }
 
+  let starlightCssEl = null;
+  let starlightScriptEl = null;
+
+  function syncStarlight() {
+    if (!document.body.classList.contains("skin-starlight")) return;
+    const theme = document.body.classList.contains("dark") ? "dark" : "light";
+    window.StarlightSky?.setTheme?.(theme);
+    if (room) window.StarlightSky?.syncRoom?.(room);
+  }
+
   function loadStarlightAssets() {
-    if (starlightAssetsLoaded) return;
+    const root = document.getElementById("starlightLayerRoot");
+    if (root) root.style.display = "";
+    const constellation = document.getElementById("slHeaderConstellation");
+    if (constellation) constellation.hidden = false;
+    const replay = document.getElementById("replaySkyBtn");
+    if (replay) replay.hidden = false;
+    if (starlightAssetsLoaded) {
+      window.StarlightSky?.setLite?.(false);
+      syncStarlight();
+      return;
+    }
     starlightAssetsLoaded = true;
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = "../../assets/starlight.css";
-    document.head.appendChild(css);
-    const script = document.createElement("script");
-    script.src = "../../assets/starlight_sky.js";
-    script.defer = true;
-    document.head.appendChild(script);
+    starlightCssEl = document.createElement("link");
+    starlightCssEl.id = "starlightCss";
+    starlightCssEl.rel = "stylesheet";
+    starlightCssEl.href = "../../assets/starlight.css";
+    document.head.appendChild(starlightCssEl);
+    starlightScriptEl = document.createElement("script");
+    starlightScriptEl.id = "starlightSkyScript";
+    starlightScriptEl.src = "../../assets/starlight_sky.js";
+    starlightScriptEl.defer = true;
+    starlightScriptEl.onload = syncStarlight;
+    document.head.appendChild(starlightScriptEl);
+  }
+
+  function unloadStarlightAssets() {
+    const root = document.getElementById("starlightLayerRoot");
+    if (root) root.style.display = "none";
+    const constellation = document.getElementById("slHeaderConstellation");
+    if (constellation) constellation.hidden = true;
+    const replay = document.getElementById("replaySkyBtn");
+    if (replay) replay.hidden = true;
+    window.StarlightSky?.setLite?.(true);
+    starlightCssEl?.remove();
+    starlightScriptEl?.remove();
+    starlightCssEl = null;
+    starlightScriptEl = null;
   }
 
   function applySkin(enabled) {
@@ -622,6 +660,7 @@
     const input = document.getElementById("starlightSkin");
     if (input) input.checked = !!enabled;
     if (enabled) loadStarlightAssets();
+    else unloadStarlightAssets();
   }
 
   function loadAppearance() {
@@ -760,6 +799,13 @@
         const enabled = !!event.target.checked;
         writePreference(SKIN_KEY, enabled ? "1" : "0");
         applySkin(enabled);
+      });
+    }
+
+    const replaySky = document.getElementById("replaySkyBtn");
+    if (replaySky) {
+      replaySky.addEventListener("click", () => {
+        if (room) window.StarlightSky?.syncRoom?.(room, { forceIntro: true });
       });
     }
 
@@ -1358,6 +1404,59 @@
         "【词条】除了白板以外，其他玩家的发言中不允许出现词条本身。当白板的发言内容中包含任意一个词条时，白板获胜",
       ],
     },
+    connect4: { name: "四子棋", rules: ["轮流选列落子，棋子落到该列最低空位。", "横向、纵向或斜向先连成四子者获胜。"] },
+    liars_dice: { name: "大话骰", rules: ["轮流喊出骰子数量与点数，下一位可加注或质疑。", "质疑失败者扣一颗骰子，先失去全部骰子者输。"] },
+    battleship: { name: "海战棋", rules: ["先暗中布置舰船，再轮流报坐标射击。", "先击沉对方全部舰船者获胜。"] },
+    mastermind: { name: "珠玑妙算", rules: ["根据颜色排列得到的反馈，在有限轮次内推断秘密序列。"] },
+    twenty_questions: { name: "20问", rules: ["用不超过限定次数的是非提问锁定谜底。", "Bot 主持时由花火判定，玩家想词时由玩家点选判定。"] },
+    fate_roulette: { name: "命运轮盘", rules: ["转动轮盘，落到哪一格就执行对应事件。"] },
+    ludo: { name: "飞行棋", rules: ["掷骰移动棋子，先把自己所有棋子送回终点者获胜。"] },
+    liars_bar: { name: "骗子酒馆", rules: ["轮流出牌并做出声明，质疑失败者接受惩罚。"] },
+    old_maid: { name: "抽鬼牌", rules: ["轮流抽取对手手牌并配对丢弃，最后拿着鬼牌的人输。"] },
+    custom_board: { name: "自定义冒险棋", rules: ["在内置或自定义棋盘的格子间前进，触发格子上的事件。", "工坊里可编辑格子并保存自己的模板。"] },
+    truth_or_dare: { name: "真心话大冒险", rules: ["选择真心话或大冒险，按抽到的题目完成。", "可在卡组工坊里编辑并使用自己的专属卡组。"] },
+    hanabi: { name: "烟花协奏", rules: ["合作玩法：你看到别人的手牌却看不到自己的。", "用有限提示帮队友按颜色顺序打出完整烟花序列。"] },
+    bomb_defusal: { name: "双人拆弹", rules: ["两人协作，按已核验手册操作面板模块。", "在倒计时结束前完成全部拆弹步骤。"] },
+    boss_raid: { name: "秘境共斗", rules: ["组队挑战强敌，轮流出牌或释放技能。", "合力击败 Boss 即获胜。"] },
+    coop_minesweeper: { name: "协力扫雷", rules: ["合作排雷，避开地雷并共同找出所有安全格。", "踩雷则全队失败。"] },
+    codenames_duet: { name: "双人代号", rules: ["一人给出暗号，队友根据公开词表猜词。", "在限定次数内找齐目标词，注意避开危险词。"] },
+    the_mind: { name: "心灵感应", rules: ["合作出牌，按数字从小到大依次打出。", "玩家之间不能明示手牌信息。"] },
+    laser_chess: { name: "星镜折射", rules: ["布置或移动镜面，让光线按目标路径折射。"] },
+    azul: { name: "琉璃花窗", rules: ["轮流抽取瓷砖铺到自己的图案板。", "按完整行列与套装计分，留下空格会扣分。"] },
+    chain_reaction: { name: "量子链爆", rules: ["在格子上放置棋子，达到阈值即爆炸并波及相邻格。"] },
+    tsuro: { name: "星河航道", rules: ["放置路径板块，让自己的标记沿路径前进。", "走出边界即出局，最后留在盘上者获胜。"] },
+    peggle: { name: "星辉弹珠", rules: ["弹射小球击打目标与特殊钉。", "利用反弹与连击拿到高分。"] },
+    werewolf: { name: "月影狼人杀", rules: ["狼人夜间袭击，平民白天发言投票。", "找出并放逐所有狼人，或让狼人取得人数优势。"] },
+    avalon: { name: "阿瓦隆", rules: ["好人阵营暗中完成任务，坏人设法破坏。", "根据发言与任务结果判断身份。"] },
+    uno: { name: "霓虹UNO", rules: ["按颜色或数字出牌，先出完手牌者获胜。", "特殊牌可跳过、反转或罚抽。"] },
+    draw_relay: { name: "灵魂画手传声筒", rules: ["依次作画与猜词，把最初的词传到最后一位玩家。"] },
+    texas_holdem: { name: "星曜德州扑克", rules: ["用底牌与公共牌组成最佳五张牌。", "按牌力大小争夺筹码。"] },
+    chess: { name: "国际象棋", rules: ["按国际象棋标准规则轮流走子，将死对方王获胜。"] },
+    go: { name: "迷你围棋", rules: ["轮流落子围地，提走被围住的棋子，终局围地多者获胜。"] },
+    hive: { name: "昆虫棋", rules: ["围绕蜂巢放置与移动虫子，包围对方蜂后获胜。"] },
+    game_2048: { name: "星穹2048", rules: ["合并相同数字的方块，目标是合成 2048。"] },
+    doudizhu: { name: "斗地主", rules: ["三名玩家中一人当地主，另外两人组成农民。", "先出完手中牌的一方获胜。"] },
+    mahjong: { name: "星穹麻将", rules: ["摸牌、出牌并凑成和牌牌型，率先胡牌者获胜。"] },
+    splendor: { name: "璀璨宝石", rules: ["收集宝石筹码与开发卡牌，先达到目标声望者获胜。"] },
+    love_letter: { name: "星穹密信", rules: ["使用效果各异的角色牌，猜中对方手牌即可得分。"] },
+    da_vinci_code: { name: "达芬奇密码", rules: ["通过有限提问与推理确定对方手中的数字牌。"] },
+    exploding_kittens: { name: "超新星炸弹猫", rules: ["抽牌时避免抽到炸弹，用解救牌化险为夷。"] },
+    wavelength: { name: "星盘波长", rules: ["根据模糊线索在光谱上定位目标位置，越接近得分越高。"] },
+    micro_mystery: { name: "迷你搜证推理", rules: ["通过搜证与提问还原事件真相。"] },
+    planet_merge: { name: "行星大合成", rules: ["合成同类行星，逐步解锁更高级星球。"] },
+    word_connections: { name: "星穹连词", rules: ["找出词语之间的关联并正确分组。"] },
+    starlight_echo: { name: "星盘回响", rules: ["根据星盘留下的回声线索推理答案。"] },
+    starlight_rhythm: { name: "星轨节拍", rules: ["跟随节奏点击，精准命中节拍得分。"] },
+    spire_climb: { name: "星穹爬塔", rules: ["逐层爬塔，选择卡牌与路线击败守关者。"] },
+    starlight_auction: { name: "星穹拍卖行", rules: ["在预算内竞价拍得物品，取得最高总价值者获胜。"] },
+    mini_monopoly: { name: "迷你星际大富翁", rules: ["掷骰走格、购置地产，促使对手破产。"] },
+    starlight_settlers: { name: "星海拓荒", rules: ["布局与经营资源，抢占星域据点得分。"] },
+    auto_battler: { name: "星穹迷你自走棋", rules: ["布置阵容后自动战斗，击败对手队伍。"] },
+    starlight_chase: { name: "星海追凶", rules: ["根据线索追踪并锁定目标。"] },
+    blokus: { name: "星界拼砖", rules: ["轮流放置多格拼块，拼块只能角接触。", "无法落子即结束，占地最多者获胜。"] },
+    carcassonne: { name: "星界卡卡颂", rules: ["拼接板块并派出随从占领城市、道路与修道院。", "板块用尽后按占领情况计分。"] },
+    starlight_court: { name: "星穹荒诞法庭", rules: ["轮流陈述与裁决，争取判罚倾向自己。"] },
+    mini_trpg: { name: "10回合微跑团", rules: ["在十回合内做出选择推进剧情，达成目标结局。"] },
   };
 
   /**
@@ -2104,19 +2203,75 @@
     return { easy: "简单", normal: "普通", hard: "困难", nightmare: "噩梦" }[value] || "普通";
   }
 
+  // 与游戏管理台保持同一份中文名，避免新并入的 53 款玩法显示成「棋类游戏」。
+  const GAME_LABELS = {
+    gomoku: "五子棋",
+    xiangqi: "中国象棋",
+    weiqi: "围棋",
+    tictactoe: "井字棋",
+    othello: "黑白棋",
+    turtle_soup: "海龟汤",
+    pig_dice: "贪心骰子",
+    draw_guess: "你画我猜",
+    blackjack: "二十一点",
+    undercover: "谁是卧底",
+    connect4: "四子棋",
+    liars_dice: "大话骰",
+    battleship: "海战棋",
+    mastermind: "珠玑妙算",
+    twenty_questions: "20问",
+    fate_roulette: "命运轮盘",
+    ludo: "飞行棋",
+    liars_bar: "骗子酒馆",
+    old_maid: "抽鬼牌",
+    custom_board: "自定义冒险棋",
+    truth_or_dare: "真心话大冒险",
+    hanabi: "烟花协奏",
+    bomb_defusal: "双人拆弹",
+    boss_raid: "秘境共斗",
+    coop_minesweeper: "协力扫雷",
+    codenames_duet: "双人代号",
+    the_mind: "心灵感应",
+    laser_chess: "星镜折射",
+    azul: "琉璃花窗",
+    chain_reaction: "量子链爆",
+    tsuro: "星河航道",
+    peggle: "星辉弹珠",
+    werewolf: "月影狼人杀",
+    avalon: "阿瓦隆",
+    uno: "霓虹UNO",
+    draw_relay: "灵魂画手传声筒",
+    texas_holdem: "星曜德州扑克",
+    chess: "国际象棋",
+    go: "迷你围棋",
+    hive: "昆虫棋",
+    game_2048: "星穹2048",
+    doudizhu: "斗地主",
+    mahjong: "星穹麻将",
+    splendor: "璀璨宝石",
+    love_letter: "星穹密信",
+    da_vinci_code: "达芬奇密码",
+    exploding_kittens: "超新星炸弹猫",
+    wavelength: "星盘波长",
+    micro_mystery: "迷你搜证推理",
+    planet_merge: "行星大合成",
+    word_connections: "星穹连词",
+    starlight_echo: "星盘回响",
+    starlight_rhythm: "星轨节拍",
+    spire_climb: "星穹爬塔",
+    starlight_auction: "星穹拍卖行",
+    mini_monopoly: "迷你星际大富翁",
+    starlight_settlers: "星海拓荒",
+    auto_battler: "星穹迷你自走棋",
+    starlight_chase: "星海追凶",
+    blokus: "星界拼砖",
+    carcassonne: "星界卡卡颂",
+    starlight_court: "星穹荒诞法庭",
+    mini_trpg: "10回合微跑团",
+  };
+
   function gameLabel() {
-    return {
-      gomoku: "五子棋",
-      xiangqi: "中国象棋",
-      weiqi: "围棋",
-      tictactoe: "井字棋",
-      othello: "黑白棋",
-      turtle_soup: "海龟汤",
-      pig_dice: "贪心骰子",
-      draw_guess: "你画我猜",
-      blackjack: "二十一点",
-      undercover: "谁是卧底",
-    }[room?.game_type] || "棋类游戏";
+    return GAME_LABELS[room?.game_type] || "棋类游戏";
   }
 
   // 计算「是否轮到我操作」：聚合各玩法的「轮到你」状态，供标签页标题提醒使用。
@@ -2307,6 +2462,7 @@
     // try/finally 之间调用，抛错会让 busy 永远为 true，之后所有按钮都点不动。
     try {
       renderInner();
+      syncStarlight();
     } catch (error) {
       console.error("[room] 渲染失败", error);
     }
@@ -2441,7 +2597,8 @@
       v9Games?.renderChainReaction?.();
       v9Games?.renderTsuro?.();
       v9Games?.renderPeggle?.();
-      v10Games?.render?.();
+      // 卧底使用花火自有舞台，v10 模块的 #ucLobby/#ucArena 节点不存在，避免重复渲染报错
+      if (room.game_type !== "undercover") v10Games?.render?.();
       if (V13_GAMES.includes(room.game_type)) v13GamesA?.render?.(room);
       if (V13_GAMES.includes(room.game_type)) v13GamesB?.render?.(room);
       if (V15_GAMES.includes(room.game_type)) {
@@ -8979,7 +9136,7 @@
     const v4Host = {
       getRoom: () => room,
       getVisitorToken: () => visitorToken,
-      getTheme: () => "light",
+      getTheme: () => (document.body.classList.contains("dark") ? "dark" : "light"),
       isLiteEffects,
       request,
       endpoint,
