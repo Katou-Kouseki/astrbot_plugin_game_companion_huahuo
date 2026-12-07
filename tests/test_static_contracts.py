@@ -88,7 +88,7 @@ def test_metadata_registers_default_management_page() -> None:
         "https://github.com/Katou-Kouseki/astrbot_plugin_game_companion_huahuo"
     )
     assert metadata["pages"] == [{"name": "游戏管理台", "title": "游戏管理台"}]
-    assert metadata["version"] == "0.7.4"
+    assert metadata["version"] == "0.7.5"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2729,6 +2729,10 @@ def test_new_game_css_variables_have_default_values() -> None:
     app_css = (ROOT / "web" / "app.css").read_text(encoding="utf-8")
     defined = set(re.findall(r"(--gc-[a-z0-9-]+)\s*:", app_css))
     assert used <= defined, f"app.css 缺少 gc 变量: {sorted(used - defined)}"
+    # 花火夜间映射必须让位给观星台调色板，否则开皮肤后宇宙色会被覆盖
+    assert "body.dark:not(.skin-starlight) {" in app_css
+    dark_block = app_css.split("body.dark {", 1)[1].split("\n}\n", 1)[0]
+    assert "--gc-" not in dark_block
 
 
 def test_group_custom_content_defaults_are_safe() -> None:
