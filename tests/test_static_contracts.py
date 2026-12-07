@@ -88,7 +88,7 @@ def test_metadata_registers_default_management_page() -> None:
         "https://github.com/Katou-Kouseki/astrbot_plugin_game_companion_huahuo"
     )
     assert metadata["pages"] == [{"name": "游戏管理台", "title": "游戏管理台"}]
-    assert metadata["version"] == "0.7.0"
+    assert metadata["version"] == "0.7.1"
 
 
 def test_chat_messages_render_local_timestamp() -> None:
@@ -2633,8 +2633,11 @@ def test_optional_starlight_skin_toggle() -> None:
     assert 'const SKIN_KEY = "game-companion:skin";' in js
     assert 'applySkin(readPreference(SKIN_KEY) === "1")' in js
     assert 'document.body.classList.toggle("skin-starlight", !!enabled)' in js
-    assert 'css.href = "../../assets/starlight.css";' in js
-    assert 'script.src = "../../assets/starlight_sky.js";' in js
+    assert 'starlightCssEl.href = "../../assets/starlight.css";' in js
+    assert 'starlightScriptEl.src = "../../assets/starlight_sky.js";' in js
+    assert 'id="starlightLayerRoot"' in html
+    assert 'id="starlightSkyCanvas"' in html
+    assert "window.StarlightSky?.syncRoom?.(room)" in js
 
 
 def test_upstream_new_games_frontend_and_backend_wiring() -> None:

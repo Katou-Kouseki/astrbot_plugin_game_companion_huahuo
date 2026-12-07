@@ -142,6 +142,7 @@ def _public_identity(qq: object) -> str:
 GameType = Literal[
     "gomoku",
     "xiangqi",
+    "weiqi",
     "tictactoe",
     "othello",
     "connect4",
@@ -764,14 +765,29 @@ class GameRoom:
         return self.v15_game or self.v13_game or self.party_game or self.game
 
     def set_game(self, instance: Any) -> None:
-        """设置当前游戏并同步 v13/v15 引用（上游新玩法编排所需）。"""
+        """设置当前游戏并同步派对 / v13 / v15 引用（上游新玩法编排所需）。"""
         self.game = instance
+        self.party_game = (
+            instance
+            if isinstance(
+                instance,
+                (
+                    WerewolfGame,
+                    AvalonGame,
+                    UnoGame,
+                    DrawRelayGame,
+                    TexasHoldemGame,
+                ),
+            )
+            else None
+        )
         self.v13_game = instance if isinstance(instance, V13_GAME_CLASSES) else None
         self.v15_game = instance if isinstance(instance, V15_GAME_CLASSES) else None
 
     def clear_game(self) -> None:
         """清空所有游戏引用。"""
         self.game = None
+        self.party_game = None
         self.v13_game = None
         self.v15_game = None
 
@@ -1173,14 +1189,14 @@ class GameRoom:
                     ),
                 )
                 if isinstance(self.v13_game, V13_GAME_CLASSES)
-                else self.party_game.snapshot(
+                else self.active_game.snapshot(
                     viewer_number=visitor.number if visitor else None,
                     viewer_is_player=bool(
                         visitor and visitor.token in player_tokens
                     ),
                 )
                 if isinstance(
-                    self.party_game,
+                    self.active_game,
                     (
                         WerewolfGame,
                         AvalonGame,

@@ -25,6 +25,7 @@ from astrbot.api.star import Context, Star, StarTools, register
 from astrbot.api.web import request
 
 from .blackjack import BlackjackGame
+from .custom_board import CustomBoardStore
 from .draw_guess import DrawGuessGame
 from .gomoku import BLACK as GOMOKU_BLACK
 from .gomoku import WHITE as GOMOKU_WHITE
@@ -92,6 +93,7 @@ from .turtle_soup import (
     soup_profile,
     soup_solve_policy,
 )
+from .truth_or_dare import TruthOrDareStore
 from .turtle_soup_ai import (
     JUDGE_RETRY_SUFFIX,
     VALIDATION_RETRY_SUFFIX,
@@ -112,6 +114,13 @@ from .turtle_soup_ai import (
     validation_detail,
     validation_prompt,
 )
+from .twenty_questions_ai import (
+    parse_question_judge as parse_20q_judge,
+    parse_reverse_turn as parse_20q_reverse_turn,
+    question_judge_prompt as twenty_questions_judge_prompt,
+    reverse_turn_prompt as twenty_questions_reverse_prompt,
+)
+from .codenames_duet_ai import deterministic_bot_guess_indices
 from .undercover import UndercoverGame
 from .undercover import _text_similarity as _uc_text_similarity
 from .undercover_words import UndercoverWordStore
@@ -2265,6 +2274,12 @@ class GameCompanionPlugin(Star):
         self.trusted_identity_store = TrustedIdentityStore(
             self.data_dir / "trusted_browsers.json",
             ttl_days=self.trusted_browser_ttl_days,
+        )
+        self.custom_board_store = CustomBoardStore(
+            self.data_dir / "custom_boards.json"
+        )
+        self.truth_or_dare_store = TruthOrDareStore(
+            self.data_dir / "custom_tod_decks.json"
         )
         if self.trusted_browser_requested and not self.trusted_browser_enabled:
             logger.warning(
@@ -5655,6 +5670,192 @@ class GameCompanionPlugin(Star):
             "guess": item["guess"],
             "correct": item["correct"],
             "number": item["number"],
+        }
+
+    async def submit_twenty_questions_ask(
+        self, room: GameRoom, text: str, *, visitor_token: str
+    ) -> dict[str, Any]:
+        """Bot 主持的 20 问提问：判定后必须释放 processing，否则回合永久卡住。"""
+        game, cleaned, fast_entry = await self.manager.begin_twenty_questions_ask(
+            room, visitor_token, text
+        )
+        if fast_entry is not None:
+            return {
+                "fast_path": True,
+                "verdict": "solved",
+                "solved": True,
+                "heat": 100,
+                "reply": str(fast_entry.get("reply") or ""),
+                "entry": fast_entry,
+            }
+        try:
+            if game.concept is None:
+                raise RuntimeError("题目尚未准备完成")
+            persona_hint = (await self._persona_prompt(room))[:120]
+            system_prompt, prompt = twenty_questions_judge_prompt(
+                game, cleaned, persona_hint=persona_hint
+            )
+            raw = await self._call_room_model(
+                room, system_prompt=system_prompt, prompt=prompt, timeout=30
+            )
+            parsed = parse_20q_judge(
+                raw,
+                secret_answer=game.concept.answer,
+                secret_aliases=game.concept.aliases,
+                default_heat=game.heat,
+            )
+            entry = await self.manager.resolve_twenty_questions_ask(
+                room,
+                game,
+                cleaned,
+                verdict=parsed["verdict"],
+                heat=parsed["heat"],
+                tag=parsed["tag"],
+                reply=parsed["reply"],
+                solved=parsed["verdict"] == "solved",
+            )
+            return {
+                "fast_path": False,
+                "verdict": entry["verdict"],
+                "solved": bool(game.solved),
+                "heat": entry["heat"],
+                "tag": entry["tag"],
+                "reply": entry["reply"],
+                "entry": entry,
+            }
+        except Exception as exc:
+            await self.manager.cancel_twenty_questions_processing(room, game, str(exc))
+            if isinstance(exc, (ValueError, RuntimeError, PermissionError, OSError)):
+                raise
+            raise RuntimeError("Bot 暂时无法判断这个问题，请稍后重试") from exc
+
+    async def submit_twenty_questions_verdict(
+        self,
+        room: GameRoom,
+        verdict: str,
+        *,
+        note: str = "",
+        visitor_token: str,
+    ) -> dict[str, Any]:
+        """玩家想词模式的判定：记录后立即让 Bot 继续提问，不留空转回合。"""
+        game, verdict_entry, needs_bot_turn = (
+            await self.manager.record_twenty_questions_verdict(
+                room, visitor_token, verdict, note=note
+            )
+        )
+        if not needs_bot_turn:
+            return {"entry": verdict_entry, "bot_turn": None, "finished": True}
+        try:
+            persona_hint = (await self._persona_prompt(room))[:120]
+            system_prompt, prompt = twenty_questions_reverse_prompt(
+                game, persona_hint=persona_hint
+            )
+            try:
+                raw = await self._call_room_model(
+                    room, system_prompt=system_prompt, prompt=prompt, timeout=30
+                )
+            except RuntimeError:
+                raw = ""
+            parsed = parse_20q_reverse_turn(
+                raw, fallback_turn=game.question_count + 1
+            )
+            bot_entry = await self.manager.resolve_twenty_questions_bot_turn(
+                room,
+                game,
+                kind=parsed["kind"],
+                text=parsed["text"],
+                heat=parsed["heat"],
+            )
+            return {
+                "entry": verdict_entry,
+                "bot_turn": bot_entry,
+                "finished": False,
+            }
+        except Exception as exc:
+            await self.manager.cancel_twenty_questions_processing(room, game, str(exc))
+            if isinstance(exc, (ValueError, RuntimeError, PermissionError, OSError)):
+                raise
+            raise RuntimeError("Bot 暂时无法继续提问，请稍后重试") from exc
+
+    async def submit_bomb_defusal_action(
+        self,
+        room: GameRoom,
+        *,
+        visitor_token: str,
+        action: str,
+        module_index: int,
+        payload: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """拆弹动作：手册播报由人格化短句 + 已核验步骤组成，避免 LLM 编错步骤。"""
+        normalized = str(action or "").strip().lower()
+        if normalized not in {"act_module", "request_brief"}:
+            raise ValueError("拆弹操作只能是 act_module 或 request_brief")
+        if normalized == "act_module":
+            return await self.manager.bomb_defusal_act_module(
+                room, visitor_token, int(module_index), dict(payload or {})
+            )
+        brief_info = await self.manager.bomb_defusal_request_brief(
+            room, visitor_token, int(module_index)
+        )
+        if brief_info.get("action") == "timeout":
+            return brief_info
+        verified_brief = str(brief_info.get("brief") or "").strip()
+        module_title = str(
+            brief_info.get("module_title") or f"模块 {int(module_index) + 1}"
+        )
+        intro = await self._generate_persona_text(
+            room,
+            f"拆弹搭档正向你报读「{module_title}」面板。请用当前人格说一句极短鼓励/应答（不超过18字），"
+            "不要重复或改写任何操作步骤数字或颜色，系统会在下一行附上核验手册。",
+            include_memory=False,
+        )
+        header = f"【手册核验 · {module_title}】{verified_brief}"
+        reply_text = f"{intro.strip()[:60]}\n{header}" if intro.strip() else header
+        async with room.lock:
+            if room.status != "closed" and room.room_id in self.manager.rooms:
+                room.add_message("bot", reply_text, message_type="game")
+        return {**brief_info, "reply": reply_text}
+
+    async def submit_codenames_duet_action(
+        self,
+        room: GameRoom,
+        *,
+        visitor_token: str,
+        action: str,
+        index: int | None = None,
+        clue: str = "",
+        count: int | None = None,
+    ) -> dict[str, Any]:
+        """双人代号：猜词/结束回合直接走规则，给暗号后 Bot 用公开词表确定性猜词。"""
+        normalized = str(action or "").strip().lower()
+        if normalized not in {"guess", "end_turn", "give_clue"}:
+            raise ValueError("双人代号操作只能是 guess、end_turn 或 give_clue")
+        if normalized == "guess":
+            if index is None:
+                raise ValueError("猜词需要提供词卡编号 index")
+            return await self.manager.codenames_duet_guess(
+                room, visitor_token, int(index)
+            )
+        if normalized == "end_turn":
+            return await self.manager.codenames_duet_end_turn(room, visitor_token)
+        if not str(clue or "").strip() or count is None:
+            raise ValueError("提交暗号需要提供 clue 和 count")
+        game, clue_event = await self.manager.codenames_duet_begin_bot_guess(
+            room, visitor_token, clue, int(count)
+        )
+        indices = deterministic_bot_guess_indices(
+            game,
+            clue=str(clue_event["clue"]),
+            count=int(clue_event["count"]),
+        )
+        bot_res = await self.manager.codenames_duet_apply_bot_guesses(
+            room, game, indices, source="deterministic"
+        )
+        return {
+            "action": "give_clue",
+            "clue_event": clue_event,
+            **bot_res,
+            "active_clue": dict(game.active_clue) if game.active_clue else None,
         }
 
     async def _guess_drawing(

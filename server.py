@@ -95,6 +95,11 @@ async def _ga_mastermind(server, room, token, payload) -> dict[str, Any]:
 
 
 async def _ga_twenty_questions_ask(server, room, token, payload) -> dict[str, Any]:
+    submit = getattr(server.plugin, "submit_twenty_questions_ask", None)
+    if callable(submit):
+        return await submit(
+            room, _game_text(payload.get("text")), visitor_token=token
+        )
     method = _require_game_method(server, "begin_twenty_questions_ask")
     game, cleaned, fast_entry = await method(
         room, token, _game_text(payload.get("text"))
@@ -112,6 +117,14 @@ async def _ga_twenty_questions_hint(server, room, token, payload) -> dict[str, A
 
 
 async def _ga_twenty_questions_verdict(server, room, token, payload) -> dict[str, Any]:
+    submit = getattr(server.plugin, "submit_twenty_questions_verdict", None)
+    if callable(submit):
+        return await submit(
+            room,
+            _game_text(payload.get("verdict")),
+            note=_game_text(payload.get("note")),
+            visitor_token=token,
+        )
     method = _require_game_method(server, "record_twenty_questions_verdict")
     _game, entry, needs_bot_turn = await method(
         room,
@@ -199,15 +212,57 @@ async def _ga_truth_or_dare(server, room, token, payload) -> dict[str, Any]:
         if isinstance(payload.get("custom_cards"), dict)
         else None
     )
+    action_name = _game_text(payload.get("action")).strip().lower()
+    tier_name = _game_text(payload.get("tier")).strip().lower()
+    deck_id = _game_text(payload.get("deck_id")).strip()
+    store = getattr(server.plugin, "truth_or_dare_store", None)
+    if deck_id and store is not None:
+        visitor = await server.manager.heartbeat(room, token)
+        if visitor.identity_confirmed and visitor.qq:
+            matched = next(
+                (
+                    item
+                    for item in store.list_decks(visitor.qq)
+                    if str(item.get("id") or "") == deck_id
+                ),
+                None,
+            )
+            if matched is not None:
+                custom_cards = {
+                    "id": str(matched.get("id") or ""),
+                    "name": str(matched.get("name") or ""),
+                    "truths": list(matched.get("truths") or []),
+                    "dares": list(matched.get("dares") or []),
+                }
+    elif (
+        custom_cards is None
+        and action_name == "set_tier"
+        and tier_name in {"custom", "纯自定义", "自定义"}
+        and room.game is not None
+        and not getattr(room.game, "custom_truths", None)
+        and not getattr(room.game, "custom_dares", None)
+        and store is not None
+    ):
+        visitor = await server.manager.heartbeat(room, token)
+        if visitor.identity_confirmed and visitor.qq:
+            decks = store.list_decks(visitor.qq)
+            if decks:
+                first = decks[0]
+                custom_cards = {
+                    "id": str(first.get("id") or ""),
+                    "name": str(first.get("name") or ""),
+                    "truths": list(first.get("truths") or []),
+                    "dares": list(first.get("dares") or []),
+                }
     return await _call_game_action(
         server,
         "player_truth_or_dare_action",
         room,
         token,
-        _game_text(payload.get("action")).strip().lower(),
+        action_name,
         target=_game_text(payload.get("target")),
         kind=_game_text(payload.get("kind")),
-        tier=_game_text(payload.get("tier")),
+        tier=tier_name,
         custom_cards=custom_cards,
     )
 
@@ -242,10 +297,36 @@ async def _ga_bomb_defusal(server, room, token, payload) -> dict[str, Any]:
             nested,
         )
     if action == "request_brief":
+        submit = getattr(server.plugin, "submit_bomb_defusal_action", None)
+        if callable(submit):
+            return await submit(
+                room,
+                visitor_token=token,
+                action="request_brief",
+                module_index=int(module_index),
+            )
         return await _call_game_action(
             server, "bomb_defusal_request_brief", room, token, int(module_index)
         )
     raise ValueError("双人拆弹操作只能是 act_module 或 request_brief")
+
+
+async def _ga_connect4_move(server, room, token, payload) -> dict[str, Any]:
+    return await _call_game_action(
+        server,
+        "player_move",
+        room,
+        token,
+        column=_game_int(payload.get("column")),
+    )
+
+
+async def _ga_twenty_questions_give_up(
+    server, room, token, payload
+) -> dict[str, Any]:
+    method = _require_game_method(server, "resign")
+    await method(room, visitor_token=token)
+    return {}
 
 
 async def _ga_boss_raid(server, room, token, payload) -> dict[str, Any]:
@@ -292,6 +373,15 @@ async def _ga_codenames_duet(server, room, token, payload) -> dict[str, Any]:
         count = payload.get("count")
         if not clue or count is None:
             raise ValueError("提交暗号需要提供 clue 和 count")
+        submit = getattr(server.plugin, "submit_codenames_duet_action", None)
+        if callable(submit):
+            return await submit(
+                room,
+                visitor_token=token,
+                action="give_clue",
+                clue=clue,
+                count=int(count),
+            )
         method = _require_game_method(server, "codenames_duet_begin_bot_guess")
         _game, clue_event = await method(room, token, clue, int(count))
         return {"action": "give_clue", "event": clue_event}
@@ -439,6 +529,8 @@ class GameRoomServer:
         ("twenty_questions/hint", "request_twenty_questions_hint", _ga_twenty_questions_hint),
         ("twenty_questions/verdict", "record_twenty_questions_verdict", _ga_twenty_questions_verdict),
         ("twenty_questions/mode", "switch_twenty_questions_mode", _ga_twenty_questions_mode),
+        ("twenty_questions/give_up", "resign", _ga_twenty_questions_give_up),
+        ("connect4/move", "player_move", _ga_connect4_move),
         ("fate_roulette/action", "player_fate_roulette_action", _ga_fate_roulette),
         ("ludo/action", "player_ludo_action", _ga_ludo),
         ("liars_bar/action", "player_liars_bar_action", _ga_liars_bar),
@@ -661,6 +753,23 @@ class GameRoomServer:
                 f"/api/room/{{access_token}}/{path}",
                 self._game_action_handler(adapter),
             )
+        # 自定义棋盘 / 真心话卡组管理：与动作路由分开，支持 GET 读取与 POST 保存
+        app.router.add_get(
+            "/api/room/{access_token}/custom_board/templates",
+            self._custom_board_templates_get,
+        )
+        app.router.add_post(
+            "/api/room/{access_token}/custom_board/templates",
+            self._custom_board_templates_post,
+        )
+        app.router.add_get(
+            "/api/room/{access_token}/truth_or_dare/decks",
+            self._truth_or_dare_decks_get,
+        )
+        app.router.add_post(
+            "/api/room/{access_token}/truth_or_dare/decks",
+            self._truth_or_dare_decks_post,
+        )
         return app
 
     async def stop(self) -> None:
@@ -1881,6 +1990,110 @@ class GameRoomServer:
             )
 
         return handler
+
+    async def _custom_board_templates_get(self, request: web.Request) -> web.Response:
+        room = self._room(request)
+        visitor_token = str(request.query.get("visitor_token") or "")
+        visitor = await self.manager.heartbeat(room, visitor_token)
+        store = getattr(self.plugin, "custom_board_store", None)
+        presets = store.list_presets() if store is not None else []
+        if not visitor.identity_confirmed or not visitor.qq:
+            return self._response(
+                {"bound": False, "presets": presets, "templates": []}
+            )
+        templates = store.list_templates(visitor.qq) if store is not None else []
+        return self._response(
+            {"bound": True, "presets": presets, "templates": templates}
+        )
+
+    async def _custom_board_templates_post(self, request: web.Request) -> web.Response:
+        self._require_origin(request)
+        room = self._room(request)
+        payload = await self._payload(request)
+        visitor_token = str(payload.get("visitor_token") or "")
+        visitor = await self.manager.heartbeat(room, visitor_token)
+        if (
+            room.source == "group"
+            and not self.manager.custom_board_allow_group_custom_edit
+        ):
+            raise PermissionError("当前群聊房间未开放自定义棋盘模板编辑，请在私聊中使用")
+        if not visitor.identity_confirmed or not visitor.qq:
+            raise PermissionError("绑定 QQ 身份后才能保存、导入或删除自定义棋盘模板")
+        store = getattr(self.plugin, "custom_board_store", None)
+        if store is None:
+            raise RuntimeError("自定义棋盘存储暂不可用")
+        action = str(payload.get("action") or "").strip().lower()
+        saved = None
+        deleted = False
+        if action == "save":
+            saved = store.save_template(visitor.qq, payload.get("template") or {})
+        elif action == "import":
+            saved = store.import_template(visitor.qq, payload.get("template") or {})
+        elif action == "delete":
+            deleted = store.delete_template(
+                visitor.qq, str(payload.get("template_id") or "")
+            )
+        else:
+            raise ValueError("模板操作只能是 save、import 或 delete")
+        return self._response(
+            {
+                "bound": True,
+                "saved": saved,
+                "template": saved,
+                "deleted": deleted,
+                "presets": store.list_presets(),
+                "templates": store.list_templates(visitor.qq),
+            }
+        )
+
+    async def _truth_or_dare_decks_get(self, request: web.Request) -> web.Response:
+        room = self._room(request)
+        visitor_token = str(request.query.get("visitor_token") or "")
+        visitor = await self.manager.heartbeat(room, visitor_token)
+        if not visitor.identity_confirmed or not visitor.qq:
+            return self._response({"bound": False, "decks": []})
+        store = getattr(self.plugin, "truth_or_dare_store", None)
+        decks = store.list_decks(visitor.qq) if store is not None else []
+        return self._response({"bound": True, "decks": decks})
+
+    async def _truth_or_dare_decks_post(self, request: web.Request) -> web.Response:
+        self._require_origin(request)
+        room = self._room(request)
+        payload = await self._payload(request)
+        visitor_token = str(payload.get("visitor_token") or "")
+        visitor = await self.manager.heartbeat(room, visitor_token)
+        if (
+            room.source == "group"
+            and self.manager.truth_or_dare_group_max_tier != "custom"
+        ):
+            raise PermissionError("当前群聊房间未开放自定义真心话大冒险卡组，请在私聊中使用")
+        if not visitor.identity_confirmed or not visitor.qq:
+            raise PermissionError("绑定 QQ 身份后才能保存、导入或删除自定义卡组")
+        store = getattr(self.plugin, "truth_or_dare_store", None)
+        if store is None:
+            raise RuntimeError("自定义卡组存储暂不可用")
+        action = str(payload.get("action") or "").strip().lower()
+        saved = None
+        deleted = False
+        if action == "save":
+            saved = store.save_deck(visitor.qq, payload.get("deck") or {})
+        elif action == "import":
+            saved = store.import_deck(visitor.qq, payload.get("deck") or {})
+        elif action == "delete":
+            deleted = store.delete_deck(
+                visitor.qq, str(payload.get("deck_id") or "")
+            )
+        else:
+            raise ValueError("卡组操作只能是 save、import 或 delete")
+        return self._response(
+            {
+                "bound": True,
+                "saved": saved,
+                "deck": saved,
+                "deleted": deleted,
+                "decks": store.list_decks(visitor.qq),
+            }
+        )
 
     @staticmethod
     def _snapshot_rev(snapshot: dict[str, Any]) -> str:

@@ -2928,8 +2928,10 @@ class RoomManager:
                 side_label = ""
             elif room.game_type in PARTY_V10_GAMES:
                 room.party_defaults = self._party_defaults_dict()
-                room.game = self._create_party_game_locked(
-                    room, room.game_type, options=options
+                room.set_game(
+                    self._create_party_game_locked(
+                        room, room.game_type, options=options
+                    )
                 )
                 self._step_party_ai_locked(room.game)
                 side_label = ""
@@ -4354,7 +4356,7 @@ class RoomManager:
                 room.difficulty = "hard"
                 room.add_message("system", "已离开五子棋，棋力从噩梦退回困难。")
             self._configure_multiplayer(room)
-            room.game = None
+            room.clear_game()
             room.status = "setup" if room.player_token else "waiting"
             room.player_empty_since = None if room.player_token else time.time()
             # 换玩法后旧终局快照作废：不清理的话，前端结算弹窗/分享战报会拿到上一款
@@ -7727,6 +7729,50 @@ class RoomManager:
 
     def _configure_multiplayer(self, room: GameRoom) -> None:
         """Apply the current game's seat policy without losing its primary player."""
+        if (
+            room.game_type in UPSTREAM_MULTIPLAYER_LOBBY_GAMES
+            and room.game_type != "undercover"
+        ):
+            # 上游多人玩法（派对 / v13 / v15）走独立席位策略：容量按玩法配置，
+            # 回合由各自状态机推进，因此不启用每步倒计时。
+            # 卧底虽在 PARTY_V10_GAMES 中，但花火有自己的准备/发言/投票语义，
+            # 必须继续走下面的专属分支，否则自动开局与准备倒计时会被跳过。
+            capacity = MULTIPLAYER_LOBBY_CAPACITIES[room.game_type]
+            if room.multiplayer.enabled:
+                room.multiplayer.capacity = capacity
+                room.multiplayer.turn_timeout_seconds = 0
+                room.multiplayer.swap_cooldown_seconds = self.swap_request_cooldown
+                room.multiplayer.swap_request_expiry_seconds = self.swap_request_expiry
+                room.multiplayer.turn_deadline = 0.0
+                for idx, seat in enumerate(room.multiplayer.seats):
+                    seat.number = idx + 1
+                return
+            seats = (
+                [
+                    PlayerSeat(
+                        visitor_token=room.player_token,
+                        qq=room.player_qq,
+                        display_name=(
+                            room.visitors.get(room.player_token).display_name
+                            if room.visitors.get(room.player_token)
+                            else ""
+                        ),
+                        identity_confirmed=room.player_identity_confirmed,
+                    )
+                ]
+                if room.player_token
+                else []
+            )
+            room.multiplayer = MultiplayerState(
+                enabled=True,
+                capacity=capacity,
+                turn_timeout_seconds=0,
+                swap_cooldown_seconds=self.swap_request_cooldown,
+                swap_request_expiry_seconds=self.swap_request_expiry,
+                seats=seats,
+            )
+            self._sync_primary_player(room)
+            return
         if room.game_type not in SEAT_CAPABLE_GAMES:
             # 单人玩法（玩家 vs AI）：不启用玩家席。未来把玩法加入 SEAT_CAPABLE_GAMES
             # 后即可复用下面的席位创建逻辑（新玩法默认 2 席，可再补专属容量配置）。
@@ -8675,26 +8721,38 @@ class RoomManager:
         return game.turn == game.bot_mark
 
     @staticmethod
-    def _game_human_won(
-        game: (
-            GomokuGame
-            | OthelloGame
-            | XiangqiGame
-            | TicTacToeGame
-            | TurtleSoupGame
-            | PigDiceGame
-            | DrawGuessGame
-        ),
-    ) -> bool:
-        if isinstance(game, PigDiceGame):
-            return game.winner == "human"
-        if isinstance(game, TurtleSoupGame):
+    def _game_human_won(game: Any) -> bool:
+        # 新并入的 53 款游戏没有 human_mark，按各自胜负语义分别判断。
+        if isinstance(game, MULTIPLAYER_LOBBY_GAME_CLASSES):
+            return bool(game.human_won())
+        if isinstance(game, COOP_V7_GAMES):
+            return bool(game.coop_won or game.winner == "team")
+        if isinstance(
+            game,
+            (
+                PigDiceGame,
+                TurtleSoupGame,
+                LiarsDiceGame,
+                BattleshipGame,
+                MastermindGame,
+                TwentyQuestionsGame,
+                FateRouletteGame,
+                LudoGame,
+                LiarsBarGame,
+                OldMaidGame,
+                CustomBoardGame,
+                TruthOrDareGame,
+                *SHOWSTOPPER_V9_GAME_CLASSES,
+                *V13_DUEL_GAME_CLASSES,
+                *V15_DUEL_GAME_CLASSES,
+            ),
+        ):
             return game.winner == "human"
         if isinstance(game, DrawGuessGame):
             return game.solved
         if isinstance(game, XiangqiGame):
             return game.winner == game.human_side
-        if isinstance(game, (GomokuGame, OthelloGame, WeiqiGame)):
+        if isinstance(game, (GomokuGame, OthelloGame, Connect4Game, WeiqiGame)):
             return game.winner == game.human_color
         return game.winner == game.human_mark
 
